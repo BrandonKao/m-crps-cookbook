@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCP M-CRPS Base Specification v1.06.00 RC1 — Engineering & Design Cookbook</title>
+<style>
+  :root {
+    --bg-primary: #0b0f17;
+    --bg-secondary: #111827;
+    --bg-card: #161f30;
+    --bg-card-hover: #1c273d;
+    --bg-input: #0f1623;
+    --border-color: #26334d;
+    --border-accent: #3b82f6;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-emerald: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f43f5e;
+    --accent-purple: #8b5cf6;
+    --code-bg: #090d14;
+    --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    --sidebar-width: 300px;
+    --header-height: 64px;
+  }
+
+  html.light {
+    --bg-primary: #f4f6f9;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8fafc;
+    --bg-input: #f1f5f9;
+    --border-color: #cbd5e1;
+    --border-accent: #2563eb;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --accent-blue: #2563eb;
+    --accent-cyan: #0891b2;
+    --accent-emerald: #059669;
+    --accent-amber: #d97706;
+    --accent-rose: #e11d48;
+    --accent-purple: #7c3aed;
+    --code-bg: #f1f5f9;
+    --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Roboto, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.65;
+    font-size: 14.5px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  code, pre, .mono {
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, monospace;
+  }
+
+  /* Bilingual visibility helpers */
+  html[data-lang="zh"] .lang-en { display: none !important; }
+  html[data-lang="en"] .lang-zh { display: none !important; }
+
+  /* Top Header */
+  header.topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--header-height);
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    z-index: 1000;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    color: #fff;
+    font-weight: 800;
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .brand-text-wrap {
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    border-color: var(--accent-blue);
+    background-color: var(--bg-card-hover);
+  }
+
+  .btn-lang {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+  }
+
+  /* Layout Container */
+  .app-layout {
+    display: flex;
+    padding-top: var(--header-height);
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  /* Sticky Sidebar */
+  aside.sidebar {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    background-color: var(--bg-secondary);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    z-index: 900;
+    transition: transform 0.25s ease;
+  }
+
+  aside.sidebar.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .sidebar-search {
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+    position: relative;
+  }
+
+  .sidebar-search input {
+    width: 100%;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 8px 30px 8px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .sidebar-search input:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: none;
+  }
+
+  .nav-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 8px 36px 8px;
+  }
+
+  .nav-list::-webkit-scrollbar {
+    width: 5px;
+  }
+  .nav-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+  }
+
+  .nav-group {
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 7px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .nav-item:hover {
+    background-color: var(--bg-card-hover);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    background-color: rgba(59, 130, 246, 0.15);
+    color: var(--accent-blue);
+    font-weight: 600;
+    border-left: 3px solid var(--accent-blue);
+  }
+
+  .nav-sec-num {
+    font-family: monospace;
+    font-size: 11px;
+    background-color: var(--bg-input);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-right: 8px;
+    color: var(--accent-cyan);
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .nav-sublist {
+    padding-left: 16px;
+    margin-top: 2px;
+    border-left: 1px dashed var(--border-color);
+    margin-left: 14px;
+  }
+
+  .nav-subitem {
+    display: block;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    border-radius: 5px;
+  }
+
+  .nav-subitem:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-card-hover);
+  }
+
+  /* Main Content */
+  main.content {
+    flex: 1;
+    margin-left: var(--sidebar-width);
+    padding: 26px 32px 80px 32px;
+    width: calc(100% - var(--sidebar-width));
+    min-width: 0;
+    transition: margin-left 0.25s ease, width 0.25s ease;
+  }
+
+  main.content.expanded {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .container-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* Hero Banner */
+  .hero-box {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(6, 182, 212, 0.08));
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 26px;
+    position: relative;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .tag-blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border-color: rgba(59, 130, 246, 0.3); }
+  .tag-cyan { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border-color: rgba(6, 182, 212, 0.3); }
+  .tag-emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+  .tag-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+  .tag-rose { background: rgba(244, 63, 94, 0.15); color: #fb7185; border-color: rgba(244, 63, 94, 0.3); }
+  .tag-purple { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border-color: rgba(139, 92, 246, 0.3); }
+
+  html.light .tag-blue { color: #1d4ed8; }
+  html.light .tag-cyan { color: #0e7490; }
+  html.light .tag-emerald { color: #047857; }
+  html.light .tag-amber { color: #b45309; }
+  html.light .tag-rose { color: #be123c; }
+  html.light .tag-purple { color: #6d28d9; }
+
+  .hero-box h1 {
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+    line-height: 1.35;
+  }
+
+  .hero-box p {
+    color: var(--text-secondary);
+    max-width: 960px;
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+
+  /* Section Styling */
+  section.spec-section {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 24px 26px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-lg);
+    scroll-margin-top: 80px;
+    min-width: 0;
+  }
+
+  .sec-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+
+  .sec-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .sec-badge {
+    background: var(--accent-blue);
+    color: #fff;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sec-header h2 {
+    font-size: 18.5px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  h3.sub-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+    margin: 22px 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    scroll-margin-top: 84px;
+  }
+
+  h3.sub-title::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 16px;
+    background-color: var(--accent-cyan);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  h4.mini-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 14px 0 8px 0;
+    color: var(--text-primary);
+  }
+
+  p {
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+  }
+
+  strong {
+    color: var(--text-primary);
+  }
+
+  /* Grids & Cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    margin: 14px 0;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 14px 0;
+  }
+
+  .info-card {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    padding: 15px 16px;
+    min-width: 0;
+  }
+
+  .info-card-header {
+    font-weight: 700;
+    font-size: 13.5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    font-family: monospace;
+    color: var(--accent-blue);
+    margin: 4px 0;
+  }
+
+  .callout {
+    background-color: rgba(59, 130, 246, 0.08);
+    border-left: 4px solid var(--accent-blue);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+
+  .callout.warn {
+    background-color: rgba(245, 158, 11, 0.09);
+    border-left-color: var(--accent-amber);
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  th {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr:hover td {
+    background-color: rgba(59, 130, 246, 0.04);
+  }
+
+  td code, th code {
+    background-color: var(--code-bg);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--accent-cyan);
+    border: 1px solid var(--border-color);
+    white-space: nowrap;
+  }
+
+  /* Interactive Widgets & Diagrams */
+  .diagram-box {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 16px 0;
+    min-width: 0;
+  }
+
+  .diagram-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .diagram-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--text-primary);
+  }
+
+  .btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .btn-tab {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-tab.active {
+    background-color: var(--accent-blue);
+    color: #fff;
+  }
+
+  .svg-responsive-wrap {
+    width: 100%;
+    overflow-x: auto;
+    display: block;
+  }
+
+  svg.spec-svg {
+    width: 100%;
+    min-width: 660px;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  svg.spec-svg.compact-svg {
+    min-width: 420px;
+  }
+
+  /* Formula Box */
+  .formula-box {
+    background-color: var(--code-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: var(--accent-emerald);
+    margin: 10px 0;
+    overflow-x: auto;
+  }
+
+  /* Interactive Calculator Controls */
+  .calc-panel {
+    background: linear-gradient(145deg, var(--bg-secondary), var(--bg-input));
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 14px 0;
+  }
+
+  .calc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 6px;
+  }
+
+  .calc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 165px;
+  }
+
+  .calc-field label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .calc-field input, .calc-field select {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: monospace;
+  }
+
+  /* Pinout Tooltip & Matrix */
+  .pin-inspector {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 1050px) {
+    .pin-inspector { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 960px) {
+    aside.sidebar { transform: translateX(-100%); }
+    aside.sidebar.mobile-open { transform: translateX(0); }
+    main.content { margin-left: 0; width: 100%; padding: 18px 14px 60px 14px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .brand-sub { display: none; }
+  }
+
+  .pin-detail-card {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-accent);
+    border-radius: 9px;
+    padding: 14px;
+    min-height: 185px;
+  }
+
+  .pin-cell {
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .pin-cell:hover {
+    opacity: 0.82;
+  }
+
+  .search-hidden {
+    display: none !important;
+  }
+
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .checklist-item:last-child {
+    border-bottom: none;
+  }
+  .checklist-item input[type="checkbox"] {
+    margin-top: 4px;
+    accent-color: var(--accent-blue);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Filter Pills */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-input {
+    flex: 1;
+    min-width: 220px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP NAVIGATION HEADER -->
+<header class="topbar">
+  <div class="brand">
+    <button class="btn" id="toggleSidebarBtn" title="Toggle Navigation">☰ <span class="lang-zh">目錄</span><span class="lang-en">TOC</span></button>
+    <span class="brand-badge">OCP DC-MHS</span>
+    <div class="brand-text-wrap">
+      <div class="brand-title">M-CRPS Base Specification v1.06.00 RC1 Cookbook</div>
+      <div class="brand-sub">Open Compute Project • Modular Hardware System Common Redundant Power Supply (2026.04.20)</div>
+    </div>
+  </div>
+  <div class="topbar-controls">
+    <span class="tag tag-emerald" id="searchCountBadge" style="display:none;">0</span>
+    <button class="btn btn-lang" id="langToggleBtn" title="Switch Language / 切換中英文">🌐 繁中 / EN</button>
+    <button class="btn" id="themeToggleBtn" title="Toggle Dark/Light Theme">🌓 <span class="lang-zh">主題</span><span class="lang-en">Theme</span></button>
+  </div>
+</header>
+
+<div class="app-layout">
+  <!-- STICKY SIDEBAR NAVIGATION -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-search">
+      <input type="text" id="globalSearchInput" placeholder="搜尋規格 / Search spec, PMBus, PSON#...">
+      <button class="search-clear" id="clearSearchBtn" title="Clear">✕</button>
+    </div>
+    <nav class="nav-list" id="sidebarNav">
+      <div class="nav-group">
+        <a href="#sec1" class="nav-item active"><span class="nav-sec-num">SEC 1</span><span class="lang-zh">總覽、版本演進與合規檢核</span><span class="lang-en">Overview, Revision History &amp; Compliance</span></a>
+        <div class="nav-sublist">
+          <a href="#sec1-overview" class="nav-subitem"><span class="lang-zh">1.1 版本歷史與演進 (v1.00~v1.06)</span><span class="lang-en">1.1 Revision History (v1.00~v1.06)</span></a>
+          <a href="#sec1-compliance" class="nav-subitem"><span class="lang-zh">1.2 系統設計者合規檢核表</span><span class="lang-en">1.2 System Designer Checklist</span></a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="#sec2" class="nav-item"><span class="nav-sec-num">SEC 2</span><span class="lang-zh">機構尺寸與 56-Pin 金手指</span><span class="lang-en">Mechanical &amp; 56-Pin Card Edge</span></a>
+        <div class="nav-sublist">
+          <a href="#sec2-formfactor" class="nav-subitem"><span class="lang-zh">2.1 機殼外型、風向與輸入連接器</span><span class="lang-en">2.1 Form Factors, Airflow &amp; Inputs</span></a>
+          <a href="#sec2-pinout" class="nav-subitem"><span class="lang-zh">2.2 互動式金手指 Pinout 與長短腳</span><span class="lang-en">2.2 Interactive Pinout &amp; Mate Length</span></a>
+          <a href="#sec2-led" class="nav-subitem"><span class="lang-zh">2.3 雙色 LED 與 Flex PCB 配置</span><span class="lang-en">2.3 Bi-Color LED &amp; Flex PCB</span></a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="#sec3-4" class="nav-item"><span class="nav-sec-num">SEC 3-4</span><span class="lang-zh">熱傳管理與聲學振動</span><span class="lang-en">Thermal, Acoustics &amp; Vibration</span></a>
+      </div>
+      <div class="nav-group">
+        <a href="#sec5-6" class="nav-item"><span class="nav-sec-num">SEC 5-6</span><span class="lang-zh">電氣輸入與 80 PLUS 能效</span><span class="lang-en">Electrical Input &amp; Efficiency</span></a>
+        <div class="nav-sublist">
+          <a href="#sec5-input" class="nav-subitem"><span class="lang-zh">5.1 AC/HVDC 輸入、PF/iTHD/CF</span><span class="lang-en">5.1 AC/HVDC Input, PF/iTHD/CF</span></a>
+          <a href="#sec5-inrush" class="nav-subitem"><span class="lang-zh">5.2 湧浪、掉電 Holdup 與波形</span><span class="lang-en">5.2 Inrush, Holdup &amp; Waveforms</span></a>
+          <a href="#sec6-eff" class="nav-subitem"><span class="lang-zh">6.1 80 PLUS Ruby / Titanium 效率</span><span class="lang-en">6.1 80 PLUS Ruby / Titanium</span></a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="#sec7" class="nav-item"><span class="nav-sec-num">SEC 7</span><span class="lang-zh">輸出規格、均流與開關機時序</span><span class="lang-en">Output Specs, Ishare &amp; Timing</span></a>
+        <div class="nav-sublist">
+          <a href="#sec7-pl" class="nav-subitem"><span class="lang-zh">7.1 V1/VSB 電壓調整率與 PL1~PL4</span><span class="lang-en">7.1 V1/VSB Regulation &amp; PL1~PL4</span></a>
+          <a href="#sec7-ishare" class="nav-subitem"><span class="lang-zh">7.2 主動均流 Ishare 與並聯計算</span><span class="lang-en">7.2 Active Ishare &amp; Parallel Calc</span></a>
+          <a href="#sec7-timing" class="nav-subitem"><span class="lang-zh">7.3 完整開關機與掉電時序圖</span><span class="lang-en">7.3 Turn-ON/OFF &amp; Dropout Timing</span></a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="#sec8" class="nav-item"><span class="nav-sec-num">SEC 8</span><span class="lang-zh">保護電路與 OCWPL1~4</span><span class="lang-en">Protection &amp; OCWPL1~4</span></a>
+      </div>
+      <div class="nav-group">
+        <a href="#sec9" class="nav-item"><span class="nav-sec-num">SEC 9</span><span class="lang-zh">控制信號與 Multi-State PSON#</span><span class="lang-en">Control Signals &amp; Multi-State PSON#</span></a>
+        <div class="nav-sublist">
+          <a href="#sec9-pson" class="nav-subitem"><span class="lang-zh">9.1 Multi-State PSON# 多態控制架構與狀態機</span><span class="lang-en">9.1 Multi-State PSON# Control &amp; State Machine</span></a>
+          <a href="#sec9-imon" class="nav-subitem"><span class="lang-zh">9.2 Imon (40kHz) 與開汲極信號</span><span class="lang-en">9.2 Imon (40kHz) &amp; Open-Drain</span></a>
+          <a href="#sec9-a0a1" class="nav-subitem"><span class="lang-zh">9.3 A0 位址計算器與 A1 / Sense</span><span class="lang-en">9.3 A0 Address Calc &amp; A1 / Sense</span></a>
+        </div>
+      </div>
+      <div class="nav-group">
+        <a href="#sec10-11" class="nav-item"><span class="nav-sec-num">SEC 10-11</span><span class="lang-zh">環境規範與 IPMI FRU EEPROM</span><span class="lang-en">Environment &amp; IPMI FRU EEPROM</span></a>
+      </div>
+      <div class="nav-group">
+        <a href="#sec12" class="nav-item"><span class="nav-sec-num">SEC 12</span><span class="lang-zh">韌體、PMBus、DSSI 與 SPDM</span><span class="lang-en">Firmware, PMBus, DSSI &amp; SPDM</span></a>
+      </div>
+      <div class="nav-group">
+        <a href="#sec13-16" class="nav-item"><span class="nav-sec-num">SEC 13-16</span><span class="lang-zh">可靠度、安規與 HASA 篩選</span><span class="lang-en">Reliability, Safety &amp; HASA</span></a>
+      </div>
+      <div class="nav-group">
+        <a href="#sec-supp" class="nav-item"><span class="nav-sec-num">APP A-GG</span><span class="lang-zh">工程圖面與治具索引 (33 份)</span><span class="lang-en">Engineering Drawings Index (33)</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="content" id="mainContent">
+    <div class="container-inner">
+
+      <!-- HERO OVERVIEW -->
+      <div class="hero-box">
+        <div class="hero-meta">
+          <span class="tag tag-blue">OCP Server Project • DC-MHS</span>
+          <span class="tag tag-cyan">Spec Version: 1.06.00 RC1</span>
+          <span class="tag tag-emerald">Release Date: 2026.04.20</span>
+          <span class="tag tag-amber">12V / 48V / 50V / 54V DC-MHS</span>
+        </div>
+        <h1>
+          <span class="lang-zh">Modular Hardware System - Common Redundant Power Supply (M-CRPS) 工程設計與規格全書</span>
+          <span class="lang-en">Modular Hardware System - Common Redundant Power Supply (M-CRPS) Engineering &amp; Design Cookbook</span>
+        </h1>
+        <p>
+          <span class="lang-zh">本技術手冊完整涵蓋 OCP <strong>M-CRPS Base Specification v1.06.00 RC1 (2026/04/20)</strong> 規範要求，提供中英文雙語即時切換、互動式金手指 Pinout 探索器（含 First-Mate / Last-Mate 長短腳物理順序）、Multi-State PSON# 多態電壓階梯與狀態轉移機、AC/HVDC 輸入湧浪與掉電時序波形、PMBus 指令集檢索及並聯系統功率計算器。</span>
+          <span class="lang-en">This technical cookbook covers the complete <strong>OCP M-CRPS Base Specification v1.06.00 RC1 (2026/04/20)</strong>, featuring instant EN/ZH bilingual toggling, an interactive Gold-Finger Pinout Explorer (with First-Mate/Last-Mate pin stagger lengths), Multi-State PSON# voltage ladder and state machine diagrams, AC/HVDC dropout &amp; inrush waveforms, PMBus command filters, and parallel power calculators.</span>
+        </p>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 1: OVERVIEW, REVISION HISTORY & COMPLIANCE -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec1">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 1</span>
+            <h2>
+              <span class="lang-zh">總覽、版本演進歷史與 DC-MHS 合規檢核</span>
+              <span class="lang-en">Overview, Revision History &amp; DC-MHS Compliance</span>
+            </h2>
+          </div>
+          <span class="tag tag-blue">Base Specification v1.06.00 RC1</span>
+        </div>
+
+        <h3 class="sub-title" id="sec1-overview">
+          <span class="lang-zh">1.1 規範演進歷程 (v1.00 至 v1.06.00 RC1) 與核心定位</span>
+          <span class="lang-en">1.1 Revision History (v1.00 to v1.06.00 RC1) &amp; Core Scope</span>
+        </h3>
+        <p>
+          <span class="lang-zh"><strong>M-CRPS</strong> 是 Open Compute Project (OCP) 模組化硬體系統（<strong>DC-MHS</strong>）的標準化冗餘電源規範，旨在支援從通用雲端伺服器到超高功率密度 AI/HPC 運算機櫃的統一電源介面，涵蓋 +12.2V 與 +48V/+50V/+54V 高壓直流架構，並相容 BBU（Battery Backup Unit）備援電池模組與機架式電源（Shelf Power）。</span>
+          <span class="lang-en"><strong>M-CRPS</strong> is the standardized redundant power supply specification under the Open Compute Project (OCP) <strong>DC-MHS</strong> ecosystem, enabling a unified power interface across general-purpose cloud servers and high-density AI/HPC racks, supporting +12.2V and +48V/+50V/+54V architectures as well as BBU (Battery Backup Unit) and Shelf Power integrations.</span>
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">版本號</span><span class="lang-en">Revision</span></th>
+                <th><span class="lang-zh">發布日期</span><span class="lang-en">Date</span></th>
+                <th><span class="lang-zh">關鍵技術變更與規範新增摘要</span><span class="lang-en">Key Technical Changes &amp; Additions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>v1.00 ~ v1.03</strong></td>
+                <td>2022 ~ 2024</td>
+                <td>
+                  <span class="lang-zh">確立 DC-MHS 基礎架構、73.5mm 與 60mm 寬度尺寸、+12.2V 與 +54.0V 防呆缺口、PL1~PL4 動態負載與 OCWPL1~4 快速預警規範。</span>
+                  <span class="lang-en">Established DC-MHS baseline, 73.5mm &amp; 60mm form factors, +12.2V / +54.0V keying notches, PL1~PL4 dynamic loads, and OCWPL1~4 fast warnings.</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>v1.04 ~ v1.05</strong></td>
+                <td>2025</td>
+                <td>
+                  <span class="lang-zh">導入 Multi-State PSON#（S1/S2/S3 Full Power Cycle）、DSSI（A1 單線序列介面）、68mm 寬度與 225mm 長度選項、SPDM 資安認證與 Blackbox NVM 結構標準化。</span>
+                  <span class="lang-en">Introduced Multi-State PSON# (S1/S2/S3 Full Power Cycle), DSSI (A1 single-wire bus), 68mm width &amp; 225mm length variants, SPDM security, and standardized Blackbox NVM layout.</span>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>v1.06.00 RC1</strong></td>
+                <td><strong>2026.04.20</strong></td>
+                <td>
+                  <span class="lang-zh">① 新增 <strong>80 PLUS Ruby</strong> 最高能效等級（50% 負載 96.5% 效率）及 FRU 編碼；② 強化 <strong>BBU / Shelf Power</strong> 協同運作與 48V/50V/54V 輸出微調（<code>22h VOUT_TRIM</code>）；③ 修正 <strong>Live FW Update</strong> 15 秒安全延遲與自動重啟條件；④ 修訂 <code>5Dh IIN_OC_WARN_LIMIT</code> 雙線段切換邏輯；⑤ 新增 Status Simulation <code>F0h/F1h</code> 與附錄 EE/FF 圖面。</span>
+                  <span class="lang-en">① Added <strong>80 PLUS Ruby</strong> efficiency tier (96.5% @ 50% load) &amp; FRU encoding; ② Enhanced <strong>BBU / Shelf Power</strong> interoperability &amp; 48V/50V/54V trim (<code>22h VOUT_TRIM</code>); ③ Enforced 15s safety delay for <strong>Live FW Update</strong>; ④ Updated dual-line <code>5Dh IIN_OC_WARN_LIMIT</code> logic; ⑤ Added Status Simulation <code>F0h/F1h</code> &amp; Supplemental EE/FF drawings.</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title" id="sec1-compliance">
+          <span class="lang-zh">1.2 系統設計者合規檢核表 (System Designer Compliance Checklist)</span>
+          <span class="lang-en">1.2 System Designer Compliance Checklist</span>
+        </h3>
+        <div class="info-card" id="complianceChecklist">
+          <div class="checklist-item"><input type="checkbox" checked><div>
+            <span class="lang-zh"><strong>防呆機構與連接器匹配：</strong>Host 端金手指插座必須依據目標 PSU 電壓（12V vs. 48V/54V）與寬度（73.5mm / 68mm / 60mm）配置對應的防呆凸鍵（Keying），嚴禁移除防呆鍵導致高壓 PSU 插入 12V 系統。</span>
+            <span class="lang-en"><strong>Mechanical Keying &amp; Connector Matching:</strong> Host card-edge receptacles must implement proper keying ribs matching PSU voltage (12V vs. 48V/54V) and width (73.5mm / 68mm / 60mm) to prevent hazardous cross-mating.</span>
+          </div></div>
+          <div class="checklist-item"><input type="checkbox" checked><div>
+            <span class="lang-zh"><strong>12VSB / 3.3VSB 上拉與偏壓網路：</strong><code>PWOK</code>、<code>SMBAlert#</code>、<code>VINOK</code> 皆為 PSU 內部開汲極（Open-Drain）輸出，Host 端必須上拉至 <code>3.3VSB</code>（推薦 4.7kΩ~10kΩ）；<code>A0</code> 接腳須配置精準分壓電阻（<code>47kΩ</code> 上拉至 3.3VSB）以設定獨立 SMBus 位址。</span>
+            <span class="lang-en"><strong>Standby Pull-up &amp; Bias Network:</strong> <code>PWOK</code>, <code>SMBAlert#</code>, and <code>VINOK</code> are Open-Drain outputs requiring Host pull-ups to <code>3.3VSB</code> (4.7kΩ~10kΩ); <code>A0</code> requires a precision <code>47kΩ</code> pull-up to 3.3VSB for 6-slot SMBus addressing.</span>
+          </div></div>
+          <div class="checklist-item"><input type="checkbox" checked><div>
+            <span class="lang-zh"><strong>接腳雜散電容限制：</strong>Host 端連接至金手指控制信號的總對地電容不得超過規範上限（<code>Ishare</code> ≤ 100pF、<code>Imon</code> ≤ 100pF、<code>A0</code> ≤ 50pF、<code>A1/DSSI</code> ≤ 50pF、<code>PSON#</code> ≤ 100pF），避免均流振盪或序列波形畸變。</span>
+            <span class="lang-en"><strong>Stray Capacitance Limits:</strong> Host-side total capacitance to GND must not exceed spec limits (<code>Ishare</code> ≤ 100pF, <code>Imon</code> ≤ 100pF, <code>A0</code> ≤ 50pF, <code>A1/DSSI</code> ≤ 50pF, <code>PSON#</code> ≤ 100pF) to prevent current-share oscillation or signal distortion.</span>
+          </div></div>
+          <div class="checklist-item"><input type="checkbox" checked><div>
+            <span class="lang-zh"><strong>Multi-State PSON# 驅動能力：</strong>12V PSU 採 Logic Low（0~0.75V）開機；48V/54V PSU 採 Multi-State S1（<code>1.15V ± 0.05V</code>）開機。若 Host 支援 Full Power Cycle（FPC），須具備產生 <code>1.60V (S3)</code> 持續 ≥10ms 之類比位準驅動電路。</span>
+            <span class="lang-en"><strong>Multi-State PSON# Drive Capability:</strong> 12V PSUs turn on at Logic Low (0~0.75V); 48V/54V PSUs require Multi-State S1 (<code>1.15V ± 0.05V</code>). Hosts supporting Full Power Cycle (FPC) must drive <code>1.60V (S3)</code> for ≥10ms.</span>
+          </div></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 2: MECHANICAL & 56-PIN CARD EDGE PINOUT -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec2">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 2</span>
+            <h2>
+              <span class="lang-zh">機構尺寸、氣流方向與 56-Pin 金手指接腳定義</span>
+              <span class="lang-en">Mechanical Dimensions, Airflow &amp; 56-Pin Card-Edge Pinout</span>
+            </h2>
+          </div>
+          <span class="tag tag-cyan">60 / 68 / 73.5mm • First/Last-Mate Pins</span>
+        </div>
+
+        <h3 class="sub-title" id="sec2-formfactor">
+          <span class="lang-zh">2.1 標準機殼尺寸、風道方向與輸入連接器</span>
+          <span class="lang-en">2.1 Standard Form Factors, Airflow Directions &amp; Input Connectors</span>
+        </h3>
+        <div class="grid-2">
+          <div>
+            <h4 class="mini-title"><span class="lang-zh">標準機殼外型尺寸 (寬度 60 / 68 / 73.5mm × 長度 185 / 225 / 265mm)</span><span class="lang-en">Form Factors (Width 60/68/73.5mm × Length 185/225/265mm)</span></h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><span class="lang-zh">型號代號</span><span class="lang-en">Form Factor</span></th>
+                    <th><span class="lang-zh">長 × 寬 × 高 (mm)</span><span class="lang-en">L × W × H (mm)</span></th>
+                    <th><span class="lang-zh">機構特性與應用場景</span><span class="lang-en">Mechanical &amp; Application</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>M-CRPS 185-73.5</strong></td>
+                    <td><code>185.0 × 73.5 × 40.0</code></td>
+                    <td><span class="lang-zh">主流 1U/2U 伺服器（550W~2000W），相容傳統 CRPS 導軌，插拔力 ≤ 65N，把手鎖扣保持力 ≥ 150N。</span><span class="lang-en">Mainstream 1U/2U servers (550W~2000W), CRPS rail compatible, insertion force ≤ 65N, latch retention ≥ 150N.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>M-CRPS 225-73.5 / 68</strong></td>
+                    <td><code>225.0 × 73.5 / 68.0 × 40.0</code></td>
+                    <td><span class="lang-zh">中長型高功率密度模組（2000W~2800W），68mm 寬度可於 19 吋機箱實現更靈活的散熱風道配置。</span><span class="lang-en">Mid-length high-density module (2000W~2800W); 68mm width optimizes 19" rack airflow layout.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>M-CRPS 265-73.5</strong></td>
+                    <td><code>265.0 × 73.5 × 40.0</code></td>
+                    <td><span class="lang-zh">超高功率 AI / GPU 伺服器與 BBU 模組（2400W~3600W+），加長 80mm 容納高功率 PFC/LLC 拓撲。</span><span class="lang-en">Ultra-high power AI/GPU servers &amp; BBU modules (2400W~3600W+), extended length for high-power stages.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>M-CRPS 185-60</strong></td>
+                    <td><code>185.0 × 60.0 × 40.0</code></td>
+                    <td><span class="lang-zh">超高密度 1U 機箱（支援 4 顆 PSU 並排於 19 吋機架內），採用 P1~P6 刀片 + S1~S14 信號金手指。</span><span class="lang-en">High-density 1U chassis (fits 4 PSUs side-by-side in 19" rack) using P1~P6 blades + S1~S14 signal pins.</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="mini-title"><span class="lang-zh">風道方向 (Airflow) 與四種輸入連接器</span><span class="lang-en">Airflow Directions &amp; Input Connectors</span></h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th><span class="lang-zh">配置項目</span><span class="lang-en">Configuration</span></th>
+                    <th><span class="lang-zh">規格參數</span><span class="lang-en">Specification</span></th>
+                    <th><span class="lang-zh">工程說明</span><span class="lang-en">Engineering Notes</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Forward Airflow (標準)</strong></td>
+                    <td><span class="lang-zh">金手指進風 → 面板出風</span><span class="lang-en">Gold-Finger Inlet → Handle Exhaust</span></td>
+                    <td><span class="lang-zh">冷空氣由伺服器前方進入，穿過主機板後經 PSU 內部向後排出熱風（Cold-to-Hot Aisle）。</span><span class="lang-en">Cold air enters front chassis, passes motherboard, and exhausts out PSU rear handle.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Reverse Airflow (反向)</strong></td>
+                    <td><span class="lang-zh">面板進風 → 金手指排風</span><span class="lang-en">Handle Inlet → Gold-Finger Exhaust</span></td>
+                    <td><span class="lang-zh">適用於 Port-side Intake 網路交換器與特殊機櫃氣流配置，須搭配專用風扇轉向與熱感測器曲線。</span><span class="lang-en">For port-side intake switches/racks; requires reversed fan &amp; dedicated thermal curves.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>IEC C14/C16 &amp; C20/C22</strong></td>
+                    <td>10A / 16A / 20A (70°C / 120°C)</td>
+                    <td><span class="lang-zh">C16/C22 支援 120°C 高溫線材，適用高功率密集機櫃。</span><span class="lang-en">C16/C22 rated for 120°C high-temp cords in dense racks.</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>HVDC / +54V / -48V</strong></td>
+                    <td>277VAC/380VDC, +54V Bus Bar, -48V</td>
+                    <td><span class="lang-zh">支援 Saf-D-Grid® 高壓連接器、ORv3 +54V 盲插銅排及電信雙孔壓接端子。</span><span class="lang-en">Supports Saf-D-Grid®, ORv3 +54V blind-mate bus bars, and telecom dual-hole lugs.</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub-title" id="sec2-pinout">
+          <span class="lang-zh">2.2 互動式金手指 Pinout 探索器與長短腳物理順序 (First-Mate / Last-Mate)</span>
+          <span class="lang-en">2.2 Interactive Card-Edge Pinout Explorer &amp; Mate Sequence</span>
+        </h3>
+        <p>
+          <span class="lang-zh">點擊下方按鈕切換 <strong>機殼寬度 (73.5/68mm 56-Pin vs 60mm 刀片型)</strong> 與 <strong>輸出電壓版本 (12V vs 48V/54V)</strong>，檢視防呆缺口位置與 <strong>Long (First-Mate) / Standard / Short (Last-Mate)</strong> 實體金手指長度定義：</span>
+          <span class="lang-en">Toggle between <strong>Form Factor Width (73.5/68mm 56-Pin vs 60mm Blade)</strong> and <strong>Output Voltage (12V vs 48V/54V)</strong> to inspect keying notches and <strong>Long (First-Mate) / Standard / Short (Last-Mate)</strong> pin lengths:</span>
+        </p>
+
+        <div class="diagram-box">
+          <div class="diagram-toolbar">
+            <div class="diagram-title"><span class="lang-zh">M-CRPS 輸出金手指 (Output Card-Edge) 實體與電氣映射圖</span><span class="lang-en">M-CRPS Output Card-Edge Mechanical &amp; Electrical Map</span></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <div class="btn-group" id="pinWidthGroup">
+                <button class="btn-tab active" data-width="73.5">73.5 / 68mm (A1-A28 / B1-B28 56-Pin)</button>
+                <button class="btn-tab" data-width="60">60.0mm (P1-P6 + S1-S14)</button>
+              </div>
+              <div class="btn-group" id="pinVoltGroup">
+                <button class="btn-tab active" data-volt="12V">+12.2V</button>
+                <button class="btn-tab" data-volt="54V">+48V / +54V</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pin-inspector">
+            <div class="svg-responsive-wrap">
+              <svg id="pinoutSvg" xmlns="http://www.w3.org/2000/svg" class="spec-svg" viewBox="0 0 860 275"></svg>
+              <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:10px; font-size:12px;">
+                <span><span style="display:inline-block;width:12px;height:12px;background:#ef4444;border-radius:2px;vertical-align:middle;"></span> Main Output (V1)</span>
+                <span><span style="display:inline-block;width:12px;height:12px;background:#334155;border-radius:2px;vertical-align:middle;"></span> Return / GND (First-Mate Long)</span>
+                <span><span style="display:inline-block;width:12px;height:12px;background:#f59e0b;border-radius:2px;vertical-align:middle;"></span> +12VSB / VSB</span>
+                <span><span style="display:inline-block;width:12px;height:12px;background:#3b82f6;border-radius:2px;vertical-align:middle;"></span> Control / Status</span>
+                <span><span style="display:inline-block;width:12px;height:12px;background:#10b981;border-radius:2px;vertical-align:middle;"></span> PMBus / Imon / Ishare</span>
+                <span><span style="display:inline-block;width:12px;height:12px;background:#8b5cf6;border-radius:2px;vertical-align:middle;"></span> PS_KILL / PRESENT# (Last-Mate Short)</span>
+              </div>
+            </div>
+            <div class="pin-detail-card" id="pinDetailCard">
+              <div style="font-size:11.5px; color:var(--accent-cyan); font-weight:700; margin-bottom:4px;">PIN INSPECTOR • <span class="lang-zh">接腳電氣與機械詳情</span><span class="lang-en">ELECTRICAL &amp; MATE SPEC</span></div>
+              <div id="pinDetailTitle" style="font-size:16px; font-weight:800; margin-bottom:8px;"><span class="lang-zh">請點擊或懸停左側任一金手指接腳</span><span class="lang-en">Hover or click any gold-finger pin</span></div>
+              <div id="pinDetailBody" style="font-size:13px; color:var(--text-secondary);">
+                <span class="lang-zh">支援檢視 73.5/68mm 完整 56-Pin（A1~A28 / B1~B28）與 60mm 刀片型接腳，包含 First-Mate 長腳與 Last-Mate 短腳順序。</span>
+                <span class="lang-en">Inspect 73.5/68mm full 56-Pin (A1~A28 / B1~B28) and 60mm blade pinouts, including First-Mate long pins and Last-Mate short pins.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complete 56-Pin Table -->
+        <h4 class="mini-title"><span class="lang-zh">73.5mm / 68mm 完整 56-Pin (A1–A28 / B1–B28) 電氣與實體長度規格表</span><span class="lang-en">73.5mm / 68mm Complete 56-Pin (A1–A28 / B1–B28) Electrical &amp; Mate Length Table</span></h4>
+        <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Pin (Top / Bot)</th>
+                <th><span class="lang-zh">信號名稱</span><span class="lang-en">Signal Name</span></th>
+                <th><span class="lang-zh">方向</span><span class="lang-en">Dir</span></th>
+                <th><span class="lang-zh">金手指長度 (插拔順序)</span><span class="lang-en">Pin Length (Mate Order)</span></th>
+                <th><span class="lang-zh">電壓域與上拉/電氣規格</span><span class="lang-en">Voltage Domain &amp; Electrical Spec</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>A1–A9 / B1–B9</code></td><td><strong>GND (Main Return)</strong></td><td>Power</td><td><strong>Long (First-Mate)</strong></td><td><span class="lang-zh">主功率參考地線，熱插拔時最先接觸建立共地電位。</span><span class="lang-en">Main power return; mates first during hot-swap to establish ground reference.</span></td></tr>
+              <tr><td><code>A10–A12 / B10–B12</code></td><td><strong>Keying Notch / V1 Ext</strong></td><td>Mech</td><td>Notch / Standard</td><td><span class="lang-zh">12V 機種於 A10–A12 開設防呆缺口；48V/54V 機種缺口偏移至 A12–A14。</span><span class="lang-en">12V models have keying notch at A10–A12; 48V/54V models shift notch to A12–A14.</span></td></tr>
+              <tr><td><code>A13–A18 / B13–B18</code></td><td><strong>+12.2V / +48V~54V (V1)</strong></td><td>Output</td><td><strong>Standard</strong></td><td><span class="lang-zh">主直流功率輸出，支持高電流密度與均流並聯。</span><span class="lang-en">Main DC power output supporting high current density and parallel sharing.</span></td></tr>
+              <tr><td><code>A19</code></td><td><strong>PSON#</strong></td><td>Input</td><td>Standard</td><td><span class="lang-zh">Multi-State 類比控制：0~0.75V (12V ON)、1.15V S1 (48/54V ON)、1.60V S3 (FPC)。</span><span class="lang-en">Multi-State control: 0~0.75V (12V ON), 1.15V S1 (48/54V ON), 1.60V S3 (FPC).</span></td></tr>
+              <tr><td><code>B19</code></td><td><strong>A1 / DSSI</strong></td><td>I/O</td><td>Standard</td><td><span class="lang-zh">單線雙向序列介面（DSSI）或位址腳，Host 上拉 100kΩ 至 3.3VSB。</span><span class="lang-en">Single-wire bidirectional DSSI bus or A1 address; Host pull-up 100kΩ to 3.3VSB.</span></td></tr>
+              <tr><td><code>A20</code></td><td><strong>SMBAlert#</strong></td><td>Output</td><td>Standard</td><td><span class="lang-zh">Open-Drain 快速預警中斷（OCWPL4 ≤ 1.9ms），Host 4.7kΩ~10kΩ 上拉至 3.3VSB。</span><span class="lang-en">Open-Drain fast alert (OCWPL4 ≤ 1.9ms), Host 4.7kΩ~10kΩ pull-up to 3.3VSB.</span></td></tr>
+              <tr><td><code>B20</code></td><td><strong>Ishare</strong></td><td>I/O</td><td>Standard</td><td><span class="lang-zh">主動均流類比匯流排：8.0V = 100% 負載，16.0V = 200% 負載，C_load ≤ 100pF。</span><span class="lang-en">Active current-share bus: 8.0V = 100% load, 16.0V = 200% load, C_load ≤ 100pF.</span></td></tr>
+              <tr><td><code>A21 / A22</code></td><td><strong>SDA / SCL (SMBus)</strong></td><td>I/O / In</td><td>Standard</td><td><span class="lang-zh">3.3V SMBus / PMBus 1.3.1/1.4 通訊介面（100kHz / 400kHz / 1MHz）。</span><span class="lang-en">3.3V SMBus / PMBus 1.3.1/1.4 interface (100kHz / 400kHz / 1MHz).</span></td></tr>
+              <tr><td><code>B21 / B22</code></td><td><strong>+12VSB / VSB_RTN</strong></td><td>Output</td><td>Standard</td><td><span class="lang-zh">待機電源輸出（12.075V 標稱，2.5A~3.5A，Droop 150mV/A，Hiccup 短路保護）。</span><span class="lang-en">Standby output (12.075V nom, 2.5A~3.5A, 150mV/A droop, hiccup SCP).</span></td></tr>
+              <tr><td><code>A23</code></td><td><strong>PS_KILL</strong></td><td>Input</td><td><strong>Short (Last-Mate)</strong></td><td><span class="lang-zh">熱插拔保護短腳（Last-Mate First-Break），拔出瞬間最先斷開立即關閉 V1 輸出。</span><span class="lang-en">Hot-swap short pin (Last-Mate First-Break); disconnects first upon extraction to shut off V1.</span></td></tr>
+              <tr><td><code>B23</code></td><td><strong>Imon</strong></td><td>Output</td><td>Standard</td><td><span class="lang-zh">高速類比電流監控（8V @ 100% 或 10µA/A），-3dB 頻寬 40kHz，延遲 &lt; 100ns。</span><span class="lang-en">High-speed analog current monitor (8V @ 100% or 10µA/A), 40kHz BW, &lt;100ns delay.</span></td></tr>
+              <tr><td><code>A24</code></td><td><strong>A0 (Address)</strong></td><td>Input</td><td>Standard</td><td><span class="lang-zh">6 檔位址設定腳，Host 47kΩ 上拉至 3.3VSB 搭配對地電阻設定 0xB0~0xBA。</span><span class="lang-en">6-level address pin; Host 47kΩ pull-up to 3.3VSB with R_down sets 0xB0~0xBA.</span></td></tr>
+              <tr><td><code>B24 / B25</code></td><td><strong>RS+ / RS- (Remote Sense)</strong></td><td>Input</td><td>Standard</td><td><span class="lang-zh">遠端電壓補償感測（總補償能力高達 200mV，單線 100mV）。</span><span class="lang-en">Remote voltage sense inputs (up to 200mV total drop compensation, 100mV per line).</span></td></tr>
+              <tr><td><code>A25</code></td><td><strong>PWOK (Power OK)</strong></td><td>Output</td><td>Standard</td><td><span class="lang-zh">Open-Drain 電源就緒信號（Tpwok_on = 380~420ms，掉電預警 ≥ 1ms）。</span><span class="lang-en">Open-Drain Power Good signal (Tpwok_on = 380~420ms, dropout warning ≥ 1ms).</span></td></tr>
+              <tr><td><code>A26 / B26</code></td><td><strong>CR_BUS / VINOK</strong></td><td>I/O / Out</td><td>Standard</td><td><span class="lang-zh">A26: 冷冗餘仲裁匯流排（3.3V Open-Drain）；B26: 輸入電壓就緒指示（Open-Drain）。</span><span class="lang-en">A26: Cold Redundancy bus (3.3V Open-Drain); B26: Input Voltage OK (Open-Drain).</span></td></tr>
+              <tr><td><code>A27 / B27</code></td><td><strong>SPARE / BBU_SYNC</strong></td><td>I/O</td><td>Standard</td><td><span class="lang-zh">v1.06 支援 BBU 備援電池同步與機架電源均流擴充同步信號。</span><span class="lang-en">v1.06 BBU battery backup synchronization and shelf power expansion sync signals.</span></td></tr>
+              <tr><td><code>A28 / B28</code></td><td><strong>PS_PRESENT# / GND_SENSE</strong></td><td>Out / Ref</td><td><strong>Short (Last-Mate)</strong></td><td><span class="lang-zh">A28 內部接地作為模組在位偵測（Short Pin）；B28 為參考地感測。</span><span class="lang-en">A28 internally grounded for module presence detection (Short Pin); B28 ground reference.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title" id="sec2-led">
+          <span class="lang-zh">2.3 雙色狀態 LED 規格與 Flex PCB 雙分叉配置</span>
+          <span class="lang-en">2.3 Bi-Color Status LED &amp; Flex PCB Dual-Branch Option</span>
+        </h3>
+        <div class="grid-2">
+          <div class="info-card">
+            <div class="info-card-header"><span><span class="lang-zh">光學與可程式化特性</span><span class="lang-en">Optical &amp; Programmable Specs</span></span><span class="tag tag-amber">Bi-Color LED</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><span class="lang-zh"><strong>發光波長：</strong>綠色 (Green) <code>525 nm</code>（正常）、琥珀色 (Amber) <code>590 nm</code>（警告/故障）。</span><span class="lang-en"><strong>Wavelength:</strong> Green <code>525 nm</code> (Normal), Amber <code>590 nm</code> (Warning/Fault).</span></li>
+              <li><span class="lang-zh"><strong>亮度規範：</strong><code>500 ± 100 cd/m²</code>（於導光柱出口處量測）。</span><span class="lang-en"><strong>Luminance:</strong> <code>500 ± 100 cd/m²</code> measured at light-pipe exit.</span></li>
+              <li><span class="lang-zh"><strong>Flex PCB 雙分叉配置：</strong>支援軟性電路板雙分叉 LED，可依機箱把手方向導光至左側或右側視窗。</span><span class="lang-en"><strong>Dual-Branch Flex PCB:</strong> Allows flexible routing to either left or right bezel indicator window.</span></li>
+              <li><span class="lang-zh"><strong>BMC 定位覆寫：</strong>透過 PMBus <code>E2h MFR_SYSTEM_LED_CNTL</code> 支援機櫃定位 Beacon 閃爍控制。</span><span class="lang-en"><strong>BMC Override:</strong> Supports rack locator beacon blinking via PMBus <code>E2h MFR_SYSTEM_LED_CNTL</code>.</span></li>
+            </ul>
+          </div>
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="lang-zh">PSU 運作狀態</span><span class="lang-en">PSU State</span></th>
+                  <th>Green (525nm)</th>
+                  <th>Amber (590nm)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="lang-zh">無 AC/DC 輸入電源</span><span class="lang-en">No AC/DC Input</span></td><td>OFF</td><td>OFF</td></tr>
+                <tr><td><span class="lang-zh">待機模式 (VIN OK, PSON# OFF)</span><span class="lang-en">Standby (VIN OK, PSON# OFF)</span></td><td><strong>1 Hz Blink</strong></td><td>OFF</td></tr>
+                <tr><td><span class="lang-zh">正常開機運作 (PWOK = High)</span><span class="lang-en">Normal ON (PWOK = High)</span></td><td><strong>Solid ON</strong></td><td>OFF</td></tr>
+                <tr><td><span class="lang-zh">警告事件 (OTW / OCWPL / Fan Warn)</span><span class="lang-en">Warning (OTW / OCWPL / Fan Warn)</span></td><td>OFF</td><td><strong>1 Hz Blink</strong></td></tr>
+                <tr><td><span class="lang-zh">嚴重故障鎖死 (OVP/UVP/OTP/OCP/Fan Fail)</span><span class="lang-en">Critical Fault Latch</span></td><td>OFF</td><td><strong>Solid ON</strong></td></tr>
+                <tr><td><span class="lang-zh">線上韌體更新進行中 (FW Update)</span><span class="lang-en">Live FW Update Active</span></td><td><strong>2 Hz Blink</strong></td><td>OFF</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 3 & 4: THERMAL, ACOUSTICS & VIBRATION -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec3-4">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 3-4</span>
+            <h2>
+              <span class="lang-zh">熱傳管理 (Thermal) 與聲學振動規範 (Acoustics &amp; Vibration)</span>
+              <span class="lang-en">Thermal Management, Acoustics &amp; Vibration</span>
+            </h2>
+          </div>
+          <span class="tag tag-amber">Tier 1~3 / PID Fan / ISO1940 G5.2</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="info-card">
+            <div class="info-card-header"><span><span class="lang-zh">Tier 1~3 進排氣溫度</span><span class="lang-en">Tier 1~3 Inlet/Exhaust Temp</span></span><span class="tag tag-rose">Thermal</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><strong>Tier 1:</strong> <code>5°C ~ 45°C</code> <span class="lang-zh">連續滿載（≤900m 海拔）。</span><span class="lang-en">continuous full load (≤900m).</span></li>
+              <li><strong>Tier 2:</strong> <code>55°C</code> <span class="lang-zh">高溫資料中心連續滿載。</span><span class="lang-en">continuous full load.</span></li>
+              <li><strong>Tier 3 / <span class="lang-zh">冗餘失效</span><span class="lang-en">Redundancy Loss</span>:</strong> <code>70°C</code> <span class="lang-zh">進氣持續 24 小時不關機；排氣溫度任何情況下 ≤ <code>90°C</code>。</span><span class="lang-en">inlet for 24h without shutdown; exhaust ≤ <code>90°C</code> max.</span></li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span><span class="lang-zh">4 顆溫度感測器與 PID 控制</span><span class="lang-en">4 Temp Sensors &amp; PID Fan</span></span><span class="tag tag-cyan">±2°C</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><code>Temp1</code> (Inlet), <code>Temp2</code> (Sec SR), <code>Temp3</code> (Pri PFC/LLC), <code>Temp4</code> (Magnetics/Ambient), <span class="lang-zh">精準度</span><span class="lang-en">accuracy</span> <code>±2°C</code>。</li>
+              <li><span class="lang-zh">風扇隔離採用 <code>PBSS302PX</code> + <code>MBRAF440</code> 防止倒灌電流；支援 <code>3Bh FAN_COMMAND_1</code> BMC 覆寫。</span><span class="lang-en">Fan isolation via <code>PBSS302PX</code> + <code>MBRAF440</code>; supports <code>3Bh FAN_COMMAND_1</code> BMC override.</span></li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span><span class="lang-zh">聲學分級與動平衡</span><span class="lang-en">Acoustic Classes &amp; Balance</span></span><span class="tag tag-emerald">ISO 1940 G5.2</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><strong>Class A:</strong> ≤ <code>4.5 Bels</code> | <strong>Class B:</strong> ≤ <code>6.5 Bels</code> | <strong>Class C (AI/HPC):</strong> ≤ <code>7.8 Bels</code> (@ 25°C, 50% load)。</li>
+              <li><span class="lang-zh">轉子動平衡符合 <strong>ISO 1940 Grade G5.2</strong>，振動頻譜 800~1250Hz ≤ 0.7g、1900~2500Hz ≤ 0.4g。</span><span class="lang-en">Rotor balance per <strong>ISO 1940 Grade G5.2</strong>; vibration ≤ 0.7g (800~1250Hz) and ≤ 0.4g (1900~2500Hz).</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 5 & 6: ELECTRICAL INPUT & EFFICIENCY -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec5-6">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 5-6</span>
+            <h2>
+              <span class="lang-zh">電氣輸入特性、湧浪掉電波形與 80 PLUS 能效規範</span>
+              <span class="lang-en">Electrical Input Specs, Inrush/Holdup Waveforms &amp; 80 PLUS Efficiency</span>
+            </h2>
+          </div>
+          <span class="tag tag-emerald">90~305VAC / HVDC / 80 PLUS Ruby</span>
+        </div>
+
+        <h3 class="sub-title" id="sec5-input">
+          <span class="lang-zh">5.1 AC/DC 輸入電壓範圍、PF、iTHD 與波峰因數 (Crest Factor)</span>
+          <span class="lang-en">5.1 AC/DC Input Voltage Ranges, PF, iTHD &amp; Crest Factor</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">輸入類型</span><span class="lang-en">Input Type</span></th>
+                <th><span class="lang-zh">標稱電壓</span><span class="lang-en">Nominal</span></th>
+                <th><span class="lang-zh">連續工作範圍</span><span class="lang-en">Continuous Range</span></th>
+                <th><span class="lang-zh">PF / iTHD / 諧波規範 (EN 61000-3-2)</span><span class="lang-en">PF / iTHD / Harmonics (EN 61000-3-2)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>High-Line AC (240V)</strong></td><td>200 ~ 240 VAC</td><td><code>180 ~ 264 VAC</code> (47~63Hz)</td><td>≥10% load: PF ≥ 0.90, iTHD ≤ 20% | ≥20%: PF ≥ 0.95, iTHD ≤ 10% | ≥50%: PF ≥ 0.98, iTHD ≤ 5%</td></tr>
+              <tr><td><strong>Wide-Range AC</strong></td><td>100~127 / 200~240 VAC</td><td><code>90 ~ 264 VAC</code> (47~63Hz)</td><td><span class="lang-zh">115VAC 滿載 PF ≥ 0.98；容忍波峰因數 Crest Factor = 1.1 ~ 1.5 削波與尖峰失真。</span><span class="lang-en">115VAC full-load PF ≥ 0.98; tolerates Crest Factor = 1.1 ~ 1.5 flat-top &amp; peaked waveforms.</span></td></tr>
+              <tr><td><strong>277VAC Phase-to-Neutral</strong></td><td>277 VAC</td><td><code>249 ~ 305 VAC</code> (47~63Hz)</td><td>≥50% load: PF ≥ 0.98, iTHD ≤ 5%</td></tr>
+              <tr><td><strong>240VDC / 380VDC HVDC</strong></td><td>240 / 380 VDC</td><td><code>192~310V</code> / <code>260~400 VDC</code></td><td><span class="lang-zh">峰對峰紋波 ≤ 5%；輸入突波耐受 IEC 61000-4-5 ±2kV (L-N) / ±4kV (L-PE)。</span><span class="lang-en">Ripple ≤ 5% p-p; Surge immunity per IEC 61000-4-5 ±2kV (L-N) / ±4kV (L-PE).</span></td></tr>
+              <tr><td><strong>+54VDC / -48VDC DC</strong></td><td>+54VDC / -48VDC</td><td><code>+40~+60V</code> / <code>-40~-72 VDC</code></td><td><span class="lang-zh">+54V ORv3 匯流排供電；-48V 符合 Telcordia GR-1089 與雙饋線隔離。</span><span class="lang-en">+54V ORv3 bus bar input; -48V compliant with Telcordia GR-1089 &amp; dual-feed isolation.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title" id="sec5-inrush">
+          <span class="lang-zh">5.2 湧浪電流 (Inrush / Re-rush) 與掉電維持時間 (Holdup &amp; Brown-out)</span>
+          <span class="lang-en">5.2 Inrush / Re-rush Current &amp; Holdup / Brown-out Waveforms</span>
+        </h3>
+        <div class="diagram-box">
+          <div class="diagram-toolbar">
+            <div class="diagram-title"><span class="lang-zh">互動式輸入動態波形：Cold Start Inrush / Re-rush 階梯衰減 / Brown-out 容忍曲線</span><span class="lang-en">Interactive Input Waveforms: Cold Start Inrush / Re-rush Step / Brown-out Tolerance</span></div>
+            <div class="btn-group" id="inrushTabGroup">
+              <button class="btn-tab active" data-tab="cold">Cold Start Inrush (35A Peak)</button>
+              <button class="btn-tab" data-tab="rerush">Re-rush Step (5x→3.5x→2x)</button>
+              <button class="btn-tab" data-tab="brownout">Brown-out Tolerance</button>
+            </div>
+          </div>
+          <div class="svg-responsive-wrap">
+            <svg id="inrushSvg" xmlns="http://www.w3.org/2000/svg" class="spec-svg" viewBox="0 0 820 225"></svg>
+          </div>
+        </div>
+
+        <h3 class="sub-title" id="sec6-eff">
+          <span class="lang-zh">6.1 80 PLUS 能效等級要求（Titanium / Platinum / 新增 Ruby 等級）</span>
+          <span class="lang-en">6.1 80 PLUS Efficiency Requirements (Titanium / Platinum / New Ruby Tier)</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">認證 / 輸入等級</span><span class="lang-en">Certification / Input Tier</span></th>
+                <th>10% Load</th>
+                <th>20% Load</th>
+                <th>50% Load</th>
+                <th>100% Load</th>
+                <th><span class="lang-zh">v1.06 規範備註</span><span class="lang-en">v1.06 Spec Notes</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>80 PLUS Ruby (230V Internal)</strong></td><td><code>90.0%</code></td><td><code>94.0%</code></td><td><code>96.5%</code></td><td><code>92.0%</code></td><td><span class="tag tag-emerald">v1.06 NEW</span> 50% load PF ≥ 0.96, 20% load PF ≥ 0.90</td></tr>
+              <tr><td><strong>80 PLUS Titanium (230V Internal)</strong></td><td><code>90.0%</code></td><td><code>94.0%</code></td><td><code>96.0%</code></td><td><code>91.0%</code></td><td><span class="lang-zh">主流高階資料中心標準門檻</span><span class="lang-en">Mainstream data center baseline</span></td></tr>
+              <tr><td><strong>80 PLUS Platinum (230V Internal)</strong></td><td>—</td><td><code>90.0%</code></td><td><code>94.0%</code></td><td><code>91.0%</code></td><td><span class="lang-zh">一般企業伺服器配置</span><span class="lang-en">Standard enterprise server configuration</span></td></tr>
+              <tr><td><strong>+54VDC Input PSU</strong></td><td><code>95.0%</code></td><td><code>96.0%</code></td><td><code>94.0%</code></td><td><code>90.0%</code></td><td><span class="lang-zh">無 PFC 級，輕中載轉換效率極高</span><span class="lang-en">No PFC stage; ultra-high light/mid-load efficiency</span></td></tr>
+              <tr><td><strong>-48VDC Telecom Input PSU</strong></td><td><code>92.0%</code></td><td><code>94.0%</code></td><td><code>90.0%</code></td><td><code>85.0%</code></td><td><span class="lang-zh">具備輸入極性保護與高隔離耐壓</span><span class="lang-en">Includes reverse-polarity protection &amp; high isolation</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 7: OUTPUT, DYNAMIC LOAD, CURRENT SHARE & TIMING -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec7">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 7</span>
+            <h2>
+              <span class="lang-zh">輸出規格、PL1~PL4 峰值負載、均流控制與完整時序</span>
+              <span class="lang-en">Output Specs, PL1~PL4 Peak Loads, Current Share &amp; Timing</span>
+            </h2>
+          </div>
+          <span class="tag tag-blue">PL1~PL4 / Active Ishare / Timing</span>
+        </div>
+
+        <h3 class="sub-title" id="sec7-pl">
+          <span class="lang-zh">7.1 功率等級 PL1~PL4 與穩態/動態電壓調整率</span>
+          <span class="lang-en">7.1 Power Levels PL1~PL4 &amp; Static/Dynamic Output Regulation</span>
+        </h3>
+        <div class="grid-4">
+          <div class="info-card">
+            <div class="info-card-header"><span>PL1 (<span class="lang-zh">額定連續</span><span class="lang-en">Continuous</span>)</span><span class="tag tag-emerald">100%</span></div>
+            <div class="kpi-val">100% P_rated</div>
+            <p style="font-size:12.5px; margin:0;"><span class="lang-zh">連續無限制時間運行，符合所有溫升、效率與漣波規範。</span><span class="lang-en">Unlimited continuous operation within thermal, efficiency, and ripple limits.</span></p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>PL2 (<span class="lang-zh">短時超載</span><span class="lang-en">Short Overload</span>)</span><span class="tag tag-cyan">115%</span></div>
+            <div class="kpi-val">115% / 20 s</div>
+            <p style="font-size:12.5px; margin:0;"><span class="lang-zh">可持續 <code>20 秒</code>（責任週期 ≤ 10%），應對計算任務突發負載。</span><span class="lang-en">Sustained for <code>20 s</code> (≤10% duty cycle) for burst compute workloads.</span></p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>PL3 (<span class="lang-zh">毫秒峰值</span><span class="lang-en">Millisecond Peak</span>)</span><span class="tag tag-amber">155%</span></div>
+            <div class="kpi-val">155% / 15 ms</div>
+            <p style="font-size:12.5px; margin:0;"><span class="lang-zh"><code>10 ms</code> + <code>5 ms</code> 裕度（責任週期 ≤ 5%），觸發 OCWPL3 預警。</span><span class="lang-en"><code>10 ms</code> + <code>5 ms</code> margin (≤5% duty cycle), asserts OCWPL3 warning.</span></p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>PL4 (<span class="lang-zh">微秒極限</span><span class="lang-en">Microsecond Peak</span>)</span><span class="tag tag-rose">165%</span></div>
+            <div class="kpi-val">165% / 2.0 ms</div>
+            <p style="font-size:12.5px; margin:0;"><span class="lang-zh"><code>1.9 ms</code> + <code>100 µs</code>，輸出儲能電容支撐，觸發 OCWPL4 快速降頻。</span><span class="lang-en"><code>1.9 ms</code> + <code>100 µs</code> supported by bulk/output caps; asserts OCWPL4.</span></p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">輸出軌 (Rail)</span><span class="lang-en">Output Rail</span></th>
+                <th><span class="lang-zh">標稱設定點</span><span class="lang-en">Nominal Setpoint</span></th>
+                <th><span class="lang-zh">穩態調整率範圍</span><span class="lang-en">Static Regulation</span></th>
+                <th><span class="lang-zh">漣波與雜訊 (20MHz BW)</span><span class="lang-en">Ripple &amp; Noise (20MHz)</span></th>
+                <th><span class="lang-zh">電容性負載與動態斜率</span><span class="lang-en">Cap Load &amp; Slew Rate</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>+12.2V Main (V1)</strong></td>
+                <td><code>12.20V ± 30mV</code> @ 50%</td>
+                <td><code>12.06V ~ 12.34V</code> (±5% 動態)</td>
+                <td>≤ <code>120 mVp-p</code></td>
+                <td><code>3,300 µF ~ 70,000 µF</code> | <code>2.5 A/µs</code> step</td>
+              </tr>
+              <tr>
+                <td><strong>+48V / +50V / +54V (V1)</strong></td>
+                <td><code>48.0V / 50.0V / 54.0V</code></td>
+                <td><code>±1%</code> 穩態 / <code>±5%</code> 動態</td>
+                <td>≤ <code>300 mVp-p</code></td>
+                <td><code>100 µF ~ 15,000 µF</code> | 支援 <code>22h VOUT_TRIM</code></td>
+              </tr>
+              <tr>
+                <td><strong>+12VSB Standby</strong></td>
+                <td><code>12.075V ± 40mV</code> @ 1.5A</td>
+                <td><code>11.60V ~ 12.40V</code> (150mV/A Droop)</td>
+                <td>≤ <code>120 mVp-p</code></td>
+                <td><code>100 µF ~ 3,000 µF</code> | 額定 2.5A~3.5A</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-title" id="sec7-ishare">
+          <span class="lang-zh">7.2 主動均流控制 (Active Ishare) 與並聯系統功率計算器</span>
+          <span class="lang-en">7.2 Active Current Share (Ishare) &amp; Parallel System Power Calculator</span>
+        </h3>
+        <div class="calc-panel">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:8px; color:var(--accent-cyan);">
+            <span class="lang-zh">互動工程計算器：多顆 M-CRPS 並聯系統最大可用功率 (N+0 / N+1) 與 Ishare 電壓換算</span>
+            <span class="lang-en">Interactive Calculator: Multi-PSU Parallel Max Power (N+0 / N+1) &amp; Ishare Bus Voltage</span>
+          </div>
+          <div class="formula-box">P_sys_max = 1 × W + 0.95 × (n - 1) × W &nbsp;&nbsp;|&nbsp;&nbsp; V_Ishare = 8.0V × (I_out / I_rated) &nbsp;&nbsp;|&nbsp;&nbsp; Droop = 2.222 mV / 1% Load</div>
+          <div class="calc-row">
+            <div class="calc-field">
+              <label><span class="lang-zh">單顆 PSU 額定功率 W (Watts)</span><span class="lang-en">Single PSU Rating W (Watts)</span></label>
+              <input type="number" id="calcPsuWatt" value="2400" min="500" max="5000" step="100">
+            </div>
+            <div class="calc-field">
+              <label><span class="lang-zh">在線運作 PSU 總數 n (顆)</span><span class="lang-en">Active PSU Count n</span></label>
+              <input type="number" id="calcPsuCount" value="4" min="1" max="8" step="1">
+            </div>
+            <div class="calc-field">
+              <label><span class="lang-zh">系統總負載功率 P_load (Watts)</span><span class="lang-en">Total System Load P_load (W)</span></label>
+              <input type="number" id="calcSysLoad" value="6800" min="0" max="40000" step="100">
+            </div>
+            <div class="info-card" style="flex:1; min-width:260px; margin:0; padding:10px 14px;" id="parallelCalcResult"></div>
+          </div>
+        </div>
+
+        <h3 class="sub-title" id="sec7-timing">
+          <span class="lang-zh">7.3 完整開關機與掉電維持時序波形圖 (Turn-ON / Turn-OFF / Dropout)</span>
+          <span class="lang-en">7.3 Complete Turn-ON / Turn-OFF &amp; AC Dropout Timing Diagram</span>
+        </h3>
+        <div class="diagram-box">
+          <div class="diagram-toolbar">
+            <div class="diagram-title"><span class="lang-zh">M-CRPS 標準開機、PSON# 關機與 AC 掉電 Holdup 時序波形圖</span><span class="lang-en">M-CRPS Turn-ON, PSON# Turn-OFF &amp; AC Dropout Holdup Timing</span></div>
+            <span class="tag tag-cyan">Tsb ≤ 3000ms • Tvout_rise: 10~70ms • Tpwok_on: 380~420ms</span>
+          </div>
+          <div class="svg-responsive-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" class="spec-svg" viewBox="0 0 840 330">
+              <line x1="115" y1="20" x2="115" y2="305" stroke="var(--border-color)"/>
+              <line x1="155" y1="20" x2="155" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="230" y1="20" x2="230" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="295" y1="20" x2="295" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="360" y1="20" x2="360" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="450" y1="20" x2="450" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="560" y1="20" x2="560" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+              <line x1="650" y1="20" x2="650" y2="305" stroke="rgba(148,163,184,0.2)" stroke-dasharray="3 3"/>
+
+              <text x="105" y="42" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">VIN (AC/DC)</text>
+              <polyline points="115,48 155,48 160,26 650,26 655,48 820,48" fill="none" stroke="#3b82f6" stroke-width="2.4"/>
+
+              <text x="105" y="88" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">+12VSB</text>
+              <polyline points="115,94 210,94 230,72 760,72 780,94 820,94" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+              <text x="192" y="108" fill="#fbbf24" font-size="9.5" text-anchor="middle">Tsb_on ≤ 3000ms</text>
+
+              <text x="105" y="134" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">VINOK</text>
+              <polyline points="115,140 245,140 248,118 665,118 668,140 820,140" fill="none" stroke="#06b6d4" stroke-width="2.4"/>
+
+              <text x="105" y="180" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">PSON#</text>
+              <polyline points="115,164 285,164 288,186 555,186 558,164 620,164 623,186 820,186" fill="none" stroke="#a78bfa" stroke-width="2.4"/>
+              <text x="275" y="159" fill="#a78bfa" font-size="9.5" text-anchor="end">Active Low / S1</text>
+
+              <text x="105" y="228" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">Vout Main</text>
+              <polyline points="115,236 295,236 360,210 600,210 615,236 635,236 665,210 740,210 755,236 820,236" fill="none" stroke="#ef4444" stroke-width="2.6"/>
+              <text x="328" y="250" fill="#fb7185" font-size="9.5" text-anchor="middle">Tvout_rise (10~70ms)</text>
+              <text x="580" y="250" fill="#fb7185" font-size="9.5" text-anchor="middle">Tpson_off (5~6ms)</text>
+
+              <text x="105" y="278" fill="var(--text-primary)" font-size="11.5" font-weight="bold" text-anchor="end">PWOK</text>
+              <polyline points="115,286 450,286 453,262 560,262 563,286 690,286 693,262 725,262 728,286 820,286" fill="none" stroke="#10b981" stroke-width="2.5"/>
+              <text x="405" y="299" fill="#34d399" font-size="9.5" text-anchor="middle">Tpwok_on (380~420ms)</text>
+              <text x="580" y="299" fill="#34d399" font-size="9.5" text-anchor="middle">Tpwok_off (1~6ms)</text>
+              <text x="705" y="299" fill="#34d399" font-size="9.5" text-anchor="middle">Holdup ≥10ms</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 8: PROTECTION & OCWPL1~4 -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec8">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 8</span>
+            <h2>
+              <span class="lang-zh">保護電路與分級過電流預警機制 (OCWPL1 ~ OCWPL4)</span>
+              <span class="lang-en">Protection Circuits &amp; Graded Over-Current Warning (OCWPL1~4)</span>
+            </h2>
+          </div>
+          <span class="tag tag-rose">OCWPL1~4 / Fast SMBAlert# ≤ 1.9ms</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">保護 / 預警項目</span><span class="lang-en">Protection / Warning</span></th>
+                <th><span class="lang-zh">觸發門檻 (+12.2V / +54V)</span><span class="lang-en">Thresholds (+12.2V / +54V)</span></th>
+                <th><span class="lang-zh">偵測視窗與回應行為</span><span class="lang-en">Detection Window &amp; Behavior</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>OCWPL1</strong></td><td><code>130%</code> (<span class="lang-zh">可由 <code>EEh</code> 調整</span><span class="lang-en">programmable via <code>EEh</code></span>)</td><td><span class="lang-zh">移動平均視窗（250ms ~ 60s），拉低 <code>SMBAlert#</code>，Amber LED 1Hz 閃爍。</span><span class="lang-en">Moving average window (250ms ~ 60s), asserts <code>SMBAlert#</code>, Amber LED 1Hz blink.</span></td></tr>
+              <tr><td><strong>OCWPL3</strong></td><td><code>116%</code> I_rated</td><td><span class="lang-zh"><code>10ms + 15ms</code> 滑動視窗平均判定，通知系統於 15ms 內降低平均功耗。</span><span class="lang-en"><code>10ms + 15ms</code> sliding average window; alerts system to throttle within 15ms.</span></td></tr>
+              <tr><td><strong>OCWPL4</strong></td><td><code>156%</code> I_rated</td><td><span class="lang-zh">脈衝寬度 ≥ <code>20 µs</code> 硬體比較器偵測，<strong>≤ 1.9 ms</strong> 內硬體直通拉低 <code>SMBAlert#</code>。</span><span class="lang-en">Pulse width ≥ <code>20 µs</code> hardware comparator; asserts <code>SMBAlert#</code> within <strong>≤ 1.9 ms</strong>.</span></td></tr>
+              <tr><td><strong>OCP / Power Limit</strong></td><td>CC: <code>160% ± 2.5%</code> | Trip: <code>170~180%</code></td><td><span class="lang-zh">先進入恆流限流支撐瞬間峰值，持續超限則 Latch-off 鎖死並記錄 Blackbox。</span><span class="lang-en">Enters CC limit for brief peaks; sustained overload triggers Latch-off &amp; Blackbox log.</span></td></tr>
+              <tr><td><strong>OVP / UVP</strong></td><td>12V OVP: <code>13.6~14.5V</code>, UVP: <code>9.5~10.0V</code><br>54V OVP: <code>58.5~59.5V</code>, UVP: <code>45.9~48.6V</code></td><td><span class="lang-zh">主輸出 Latch-off 鎖死（透過 PSON# 關閉 500~1000ms 或 AC 重啟清除）；12VSB 為 Auto-recovery / Hiccup。</span><span class="lang-en">Main output Latch-off (cleared via PSON# off 500~1000ms or AC cycle); 12VSB Auto-recovery/Hiccup.</span></td></tr>
+              <tr><td><strong>OTW / OTP &amp; SCP</strong></td><td><code>OTP ≥ OTW + 4°C</code> | <code>I_SC²·t_SC &lt; I_OC²·1s</code></td><td><span class="lang-zh">4 顆感測器獨立保護；短路能量受硬體快速關斷限制，防止連接器燒蝕。</span><span class="lang-en">4 independent temp sensors; short-circuit energy strictly clamped to prevent connector arcing.</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 9: CONTROL & INDICATOR SIGNALS (FIXED 9.1 PSON# DIAGRAM) -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec9">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 9</span>
+            <h2>
+              <span class="lang-zh">控制與狀態指示信號 (Multi-State PSON# / Imon / A0 / A1)</span>
+              <span class="lang-en">Control &amp; Status Signals (Multi-State PSON# / Imon / A0 / A1)</span>
+            </h2>
+          </div>
+          <span class="tag tag-purple">Multi-State PSON# / 40kHz Imon / A0</span>
+        </div>
+
+        <h3 class="sub-title" id="sec9-pson">
+          <span class="lang-zh">9.1 PSON# 雙態 / 三態 / 多態 (Multi-State) 電壓位準圖與狀態機</span>
+          <span class="lang-en">9.1 PSON# Two-State / Three-State / Multi-State Voltage Levels &amp; State Machine</span>
+        </h3>
+        <p>
+          <span class="lang-zh">M-CRPS 將傳統單純高/低電位 <code>PSON#</code> 升級為 <strong>Multi-State PSON#</strong> 類比多階控制匯流排。PSU 內部將浮接的 <code>PSON#</code> 偏壓至 <code>1.80V (Open/Default)</code>，透過主機板驅動不同精準電壓窗口，實現 <strong>12V 開機、48V/54V 防呆專屬開機 (S1 = 1.15V)、擴充待機/BBU 模式 (S2 = 1.40V)</strong>，以及無需拔插電源線即可進行全機 AC/DC 級斷電重啟的 <strong>Full Power Cycle (S3 = 1.60V 維持 ≥ 10ms)</strong>。</span>
+          <span class="lang-en">M-CRPS upgrades legacy binary <code>PSON#</code> into an analog <strong>Multi-State PSON#</strong> control bus. The PSU internally biases an open <code>PSON#</code> pin to <code>1.80V</code>; by driving distinct voltage windows, the Host controls <strong>12V Turn-ON (Low), 48V/54V Keyed Turn-ON (S1 = 1.15V), Reserved/Sleep/BBU Mode (S2 = 1.40V)</strong>, and full AC/DC-level cold reboot via <strong>Full Power Cycle (S3 = 1.60V held ≥ 10ms)</strong>.</span>
+        </p>
+
+        <!-- Voltage Thresholds & Debounce Spec Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-zh">狀態代號</span><span class="lang-en">State</span></th>
+                <th><span class="lang-zh">電壓窗口範圍 (V_PSON#)</span><span class="lang-en">Voltage Window (V_PSON#)</span></th>
+                <th><span class="lang-zh">標稱設計點</span><span class="lang-en">Nominal Target</span></th>
+                <th><span class="lang-zh">防彈跳濾波時間 (Debounce)</span><span class="lang-en">Debounce Time</span></th>
+                <th><span class="lang-zh">+12.2V PSU 動作</span><span class="lang-en">+12.2V PSU Action</span></th>
+                <th><span class="lang-zh">+48V / +54V PSU 動作</span><span class="lang-en">+48V / +54V PSU Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>State 0 (Low)</strong></td>
+                <td><code>0.00V ~ 0.75V</code> (V_IL)</td>
+                <td><code>0.00V (GND)</code></td>
+                <td><code>5 ms ~ 6 ms</code></td>
+                <td><span class="tag tag-emerald">Main V1 ON</span></td>
+                <td><span class="tag tag-rose">V1 OFF (防誤開機保護)</span></td>
+              </tr>
+              <tr>
+                <td><strong>State S1</strong></td>
+                <td><code>1.05V ~ 1.25V</code></td>
+                <td><code>1.15V ± 0.05V</code></td>
+                <td><code>5 ms ~ 6 ms</code></td>
+                <td><span class="tag tag-rose">V1 OFF (忽略 S1)</span></td>
+                <td><span class="tag tag-emerald">Main V1 ON (專屬致能)</span></td>
+              </tr>
+              <tr>
+                <td><strong>State S2</strong></td>
+                <td><code>1.30V ~ 1.48V</code></td>
+                <td><code>1.40V ± 0.05V</code></td>
+                <td><code>5 ms ~ 6 ms</code></td>
+                <td><span class="lang-zh">V1 OFF (擴充/深度休眠預留)</span><span class="lang-en">V1 OFF (Reserved / Deep Sleep)</span></td>
+                <td><span class="lang-zh">V1 OFF (擴充/BBU 待機預留)</span><span class="lang-en">V1 OFF (Reserved / BBU Standby)</span></td>
+              </tr>
+              <tr>
+                <td><strong>State S3 (FPC)</strong></td>
+                <td><code>1.52V ~ 1.68V</code></td>
+                <td><code>1.60V ± 0.05V</code></td>
+                <td><strong>≥ <code>10 ms</code></strong> (連續維持)</td>
+                <td colspan="2"><span class="tag tag-amber">Full Power Cycle (FPC)</span> <span class="lang-zh">關斷 V1 與 12VSB 並清空電容後重新冷啟動</span><span class="lang-en">Shuts down V1 &amp; 12VSB, discharges caps, then cold-reboots</span></td>
+              </tr>
+              <tr>
+                <td><strong>Open / Default</strong></td>
+                <td><code>1.73V ~ 1.95V</code></td>
+                <td><code>1.80V</code> (內部偏壓)</td>
+                <td>—</td>
+                <td><span class="lang-zh">V1 OFF (僅 12VSB 運作)</span><span class="lang-en">V1 OFF (12VSB Active)</span></td>
+                <td><span class="lang-zh">V1 OFF (僅 12VSB 運作)</span><span class="lang-en">V1 OFF (12VSB Active)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Logic High (OFF)</strong></td>
+                <td><code>2.05V ~ 3.46V</code> (V_IH)</td>
+                <td><code>3.30V (3.3VSB)</code></td>
+                <td><code>5 ms ~ 6 ms</code></td>
+                <td><span class="lang-zh">V1 OFF (相容傳統兩態關機)</span><span class="lang-en">V1 OFF (Legacy 2-State OFF)</span></td>
+                <td><span class="lang-zh">V1 OFF (所有主輸出關閉)</span><span class="lang-en">V1 OFF (All Main Outputs OFF)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- COMPLETELY REBUILT, GUARANTEED VISIBLE SVG FOR SECTION 9.1 -->
+        <div class="diagram-box">
+          <div class="diagram-toolbar">
+            <div class="diagram-title">
+              <span class="lang-zh">圖 9-1：Multi-State PSON# 電壓階梯圖、S3 Full Power Cycle 波形與完整狀態機 (State Machine)</span>
+              <span class="lang-en">Figure 9-1: Multi-State PSON# Voltage Ladder, S3 FPC Waveform &amp; State Machine</span>
+            </div>
+            <div class="btn-group" id="psonViewGroup">
+              <button class="btn-tab active" data-view="all"><span class="lang-zh">完整總覽 (電壓階梯 + 狀態機 + S3 波形)</span><span class="lang-en">All Views (Ladder + FSM + S3)</span></button>
+              <button class="btn-tab" data-view="fsm"><span class="lang-zh">放大檢視：狀態轉移機 (State Machine)</span><span class="lang-en">Zoom: State Machine (FSM)</span></button>
+              <button class="btn-tab" data-view="wave"><span class="lang-zh">放大檢視：三態/多態切換與 S3 時序波形</span><span class="lang-en">Zoom: Multi-State &amp; S3 Waveforms</span></button>
+            </div>
+          </div>
+
+          <div class="svg-responsive-wrap">
+            <svg id="psonMasterSvg" xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 880 430" style="min-width:720px; height:auto; display:block;"></svg>
+          </div>
+        </div>
+
+        <h3 class="sub-title" id="sec9-imon">
+          <span class="lang-zh">9.2 Imon 高速類比電流監控 (40kHz 頻寬 / &lt;100ns 延遲) 與開汲極信號</span>
+          <span class="lang-en">9.2 Imon Analog Current Monitor (40kHz BW / &lt;100ns Delay) &amp; Open-Drain Signals</span>
+        </h3>
+        <div class="grid-2">
+          <div class="info-card">
+            <div class="info-card-header"><span>Imon <span class="lang-zh">類比電流監控規格</span><span class="lang-en">Analog Current Monitor</span></span><span class="tag tag-cyan">BW = 40 kHz</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><span class="lang-zh"><strong>電壓模式比例：</strong><code>8.0V @ 100%</code> 額定電流，<code>16.0V @ 200%</code> 電流（20%~100% 負載誤差 ≤ ±2%）。</span><span class="lang-en"><strong>Voltage Mode Scale:</strong> <code>8.0V @ 100%</code> rated current, <code>16.0V @ 200%</code> (≤ ±2% accuracy over 20%~100% load).</span></li>
+              <li><span class="lang-zh"><strong>電流源模式（選配）：</strong><code>10 µA / A</code> 比例電流輸出，由主機板端精密取樣電阻轉換。</span><span class="lang-en"><strong>Current Source Mode (Opt):</strong> <code>10 µA / A</code> proportional current output into Host sense resistor.</span></li>
+              <li><span class="lang-zh"><strong>高頻響應與延遲：</strong>-3dB 頻寬 <code>40 kHz</code>（時間常數 <code>τ = 4 µs</code>），傳輸延遲 <code>&lt; 100 ns</code>，Host 端電容 <code>≤ 100 pF</code>。</span><span class="lang-en"><strong>Bandwidth &amp; Latency:</strong> -3dB BW = <code>40 kHz</code> (<code>τ = 4 µs</code>), propagation delay <code>&lt; 100 ns</code>, Host C_load <code>≤ 100 pF</code>.</span></li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>PWOK / SMBAlert# / VINOK <span class="lang-zh">開汲極信號</span><span class="lang-en">Open-Drain Signals</span></span><span class="tag tag-emerald">3.3VSB Pull-Up</span></div>
+            <ul style="padding-left:18px; font-size:13px; color:var(--text-secondary);">
+              <li><span class="lang-zh"><strong>Host 上拉要求：</strong>全部為 PSU 內部 Open-Drain MOSFET 輸出，主機板端須透過 <code>4.7 kΩ ~ 10 kΩ</code> 上拉至 <code>3.3VSB</code>（<code>V_OL ≤ 0.4V @ 4mA</code>）。</span><span class="lang-en"><strong>Host Pull-Up Spec:</strong> Open-Drain outputs requiring <code>4.7 kΩ ~ 10 kΩ</code> pull-up to <code>3.3VSB</code> on Host (<code>V_OL ≤ 0.4V @ 4mA</code>).</span></li>
+              <li><span class="lang-zh"><strong>VINOK 指示邏輯：</strong>輸入電壓高於開啟門檻且電容預充電完成後釋放為 High；掉電時提前於 12VSB 崩潰前轉為 Low。</span><span class="lang-en"><strong>VINOK Logic:</strong> Asserts High once input exceeds turn-on threshold and pre-charge completes; de-asserts Low before 12VSB collapse.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="sub-title" id="sec9-a0a1">
+          <span class="lang-zh">9.3 互動式 A0 SMBus 定址計算器與 A1 (DSSI) / Remote Sense</span>
+          <span class="lang-en">9.3 Interactive A0 SMBus Address Calculator &amp; A1 (DSSI) / Remote Sense</span>
+        </h3>
+        <div class="calc-panel">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:10px; color:var(--accent-blue);">
+            <span class="lang-zh">互動式 A0 電阻分壓與 SMBus / FRU 位址解碼器 (Host 上拉 R_up = 47kΩ 至 3.3VSB)</span>
+            <span class="lang-en">Interactive A0 Resistor Divider &amp; SMBus / FRU Address Decoder (Host R_up = 47kΩ to 3.3VSB)</span>
+          </div>
+          <div class="calc-row">
+            <div class="calc-field">
+              <label><span class="lang-zh">選擇標準 A0 電壓檔位 / 下拉電阻</span><span class="lang-en">Select Standard A0 Strap / R_down</span></label>
+              <select id="a0PresetSelect">
+                <option value="0">Slot 0: R_down = 0 Ω (GND) → V_A0 = 0.00V</option>
+                <option value="1">Slot 1: R_down = 8.2 kΩ → V_A0 ≈ 0.49V</option>
+                <option value="2">Slot 2: R_down = 22 kΩ → V_A0 ≈ 1.05V</option>
+                <option value="3">Slot 3: R_down = 47 kΩ → V_A0 ≈ 1.65V</option>
+                <option value="4">Slot 4: R_down = 100 kΩ → V_A0 ≈ 2.24V</option>
+                <option value="5">Slot 5: Open (No R_down) → V_A0 = 3.30V</option>
+              </select>
+            </div>
+            <div class="calc-field">
+              <label><span class="lang-zh">自訂下拉電阻 R_down (kΩ)</span><span class="lang-en">Custom Pull-Down R_down (kΩ)</span></label>
+              <input type="number" id="a0CustomResistor" value="0" min="0" max="10000" step="0.1">
+            </div>
+            <div class="info-card" style="flex:1; min-width:300px; margin:0; padding:10px 14px;" id="a0ResultCard"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 10 & 11: ENVIRONMENTAL & FRU -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec10-11">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 10-11</span>
+            <h2>
+              <span class="lang-zh">環境可靠性規範與 IPMI FRU EEPROM 資料格式</span>
+              <span class="lang-en">Environmental Specs &amp; IPMI FRU EEPROM Format</span>
+            </h2>
+          </div>
+          <span class="tag tag-emerald">IPMI FRU v1.0 / Ruby Encoding</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="lang-zh">環境項目</span><span class="lang-en">Parameter</span></th>
+                  <th><span class="lang-zh">運作狀態 (Operating)</span><span class="lang-en">Operating</span></th>
+                  <th><span class="lang-zh">非運作 (Non-Operating)</span><span class="lang-en">Non-Operating</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Temperature</strong></td><td><code>-5°C ~ +55°C</code> (Tier 3: 70°C/24h)</td><td><code>-40°C ~ +70°C</code></td></tr>
+                <tr><td><strong>Humidity</strong></td><td><code>5% ~ 90% RH</code> (Non-condensing)</td><td><code>5% ~ 95% RH</code></td></tr>
+                <tr><td><strong>Altitude</strong></td><td><code>0 ~ 5,000 m</code> (-1°C/300m &gt; 900m)</td><td><code>0 ~ 15,240 m</code> (50,000 ft)</td></tr>
+                <tr><td><strong>Shock / Vib</strong></td><td>10G (11ms) / 0.21 Grms (5~500Hz)</td><td>50G (11ms) / 1.04 Grms (ISTA 2A)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>IPMI FRU EEPROM &amp; v1.06 Ruby <span class="lang-zh">編碼</span><span class="lang-en">Encoding</span></span><span class="tag tag-cyan">0xA0 ~ 0xAA</span></div>
+            <p style="font-size:13px; margin:0;">
+              <span class="lang-zh">由 PSU 內部 MCU NVM 模擬標準 I2C EEPROM（位址 <code>0xA0~0xAA</code>），包含 Common Header、Board Info、Product Info 與 MultiRecord Area（Power Supply Info Record Type 0x00）。<strong>v1.06.00 新增 80 PLUS Ruby 效率等級識別碼</strong>，供 BMC 自動辨識超高能效電源模組。</span>
+              <span class="lang-en">Emulated by PSU MCU NVM at I2C addresses <code>0xA0~0xAA</code>, containing Common Header, Board/Product Info, and MultiRecord Area (Type 0x00). <strong>v1.06.00 adds the 80 PLUS Ruby efficiency class encoding</strong> for automatic BMC discovery.</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 12: FIRMWARE, PMBUS, DSSI & SPDM -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec12">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 12</span>
+            <h2>
+              <span class="lang-zh">韌體架構、PMBus 指令集、Live FW Update、DSSI 與 SPDM</span>
+              <span class="lang-en">Firmware Architecture, PMBus Commands, Live FW Update, DSSI &amp; SPDM</span>
+            </h2>
+          </div>
+          <span class="tag tag-blue">PMBus v1.3.1/1.4 • Dual-Bank • DSSI • SPDM</span>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" class="filter-input" id="pmbusSearchInput" placeholder="搜尋指令碼 (如 22h, 5Dh, 86h, DAh, F0h) / Search PMBus Command...">
+          <div class="btn-group" id="pmbusCatGroup">
+            <button class="btn-tab active" data-cat="ALL">ALL</button>
+            <button class="btn-tab" data-cat="STD">STD Control/Status</button>
+            <button class="btn-tab" data-cat="TELEM">Telemetry / Energy</button>
+            <button class="btn-tab" data-cat="MFR">MFR Extended</button>
+            <button class="btn-tab" data-cat="SIM">Status Sim (F0h/F1h)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:390px; overflow-y:auto;">
+          <table id="pmbusTable">
+            <thead>
+              <tr>
+                <th>Cmd</th>
+                <th><span class="lang-zh">指令名稱</span><span class="lang-en">Command Name</span></th>
+                <th><span class="lang-zh">分類</span><span class="lang-en">Category</span></th>
+                <th><span class="lang-zh">格式</span><span class="lang-en">Format</span></th>
+                <th><span class="lang-zh">功能說明與 v1.06 細節</span><span class="lang-en">Description &amp; v1.06 Details</span></th>
+              </tr>
+            </thead>
+            <tbody id="pmbusTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-3" style="margin-top:14px;">
+          <div class="info-card">
+            <div class="info-card-header"><span>Cold Redundancy &amp; SmaRT</span><span class="tag tag-emerald">CR_BUS 3.3V</span></div>
+            <p style="font-size:12.5px; margin:0;">
+              <span class="lang-zh">輕載時透過 <code>CR_BUS</code> 讓冗餘 PSU 進入休眠，負載突增或 Master 故障時 <strong>&lt; 100 µs</strong> 內瞬間喚醒；支援週期性 Master/Slave 輪替與 SmaRT AC 掉電快速降頻延長 Holdup。</span>
+              <span class="lang-en">Uses <code>CR_BUS</code> at light load to sleep redundant PSUs with <strong>&lt; 100 µs</strong> wake-up upon load step or Master fault; supports Master/Slave rotation and SmaRT rapid throttling.</span>
+            </p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>Dual-Bank Live FW Update</span><span class="tag tag-amber">15s Delay (v1.06)</span></div>
+            <p style="font-size:12.5px; margin:0;">
+              <span class="lang-zh">支援背景寫入 Inactive Bank 並驗證 CRC32 + ECDSA 簽章；<strong>v1.06 新增 15 秒安全延遲</strong>確保冗餘負載轉移，啟動失敗自動回滾（Anti-Brick）。</span>
+              <span class="lang-en">Background upload to Inactive Bank with CRC32 + ECDSA verification; <strong>v1.06 adds 15s safety delay</strong> prior to reset with automatic rollback on self-test failure.</span>
+            </p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>DSSI (A1) &amp; SPDM (DAh)</span><span class="tag tag-rose">Security &amp; Bus</span></div>
+            <p style="font-size:12.5px; margin:0;">
+              <span class="lang-zh"><code>A1 DSSI</code> 單線匯流排（100kΩ 上拉）將邊帶信號與類比遙測數位封包化；<code>DAh MFR_SPDM</code> 支援 DMTF SPDM 憑證鏈與密碼學身份驗證。</span>
+              <span class="lang-en"><code>A1 DSSI</code> single-wire bus (100kΩ pull-up) serializes sideband wires &amp; telemetry; <code>DAh MFR_SPDM</code> enables DMTF SPDM certificate &amp; challenge authentication.</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SECTION 13-16: RELIABILITY, SAFETY & HASA -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec13-16">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SECTION 13-16</span>
+            <h2>
+              <span class="lang-zh">可靠度工程、安規認證、WCEPTA 容差分析與 HASA 篩選</span>
+              <span class="lang-en">Reliability Engineering, Safety, WCEPTA &amp; HASA Screening</span>
+            </h2>
+          </div>
+          <span class="tag tag-emerald">IEC 62368-1 / WCEPTA / RDT / HASA</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="info-card">
+            <div class="info-card-header"><span>13. <span class="lang-zh">元件降額、RDT 與 WCEPTA 分析</span><span class="lang-en">Derating, RDT &amp; WCEPTA Analysis</span></span><span class="tag tag-cyan">Reliability</span></div>
+            <p style="font-size:13px; margin:0;">
+              <span class="lang-zh">功率開關管峰值 <code>V_DS ≤ 80%</code> 額定值、MLCC 偏壓 <code>≤ 60%</code>、電解電容 <code>≤ 80%</code>；基於 Telcordia SR-332 計算 MTBF（≥ 500k 小時 @ 25°C），並執行 RDT 加速壽命驗證與 5 步驟 WCEPTA（極端值與蒙地卡羅容差分析）。</span>
+              <span class="lang-en">MOSFET/SiC/GaN peak <code>V_DS ≤ 80%</code> rating, MLCC bias <code>≤ 60%</code>, bulk caps <code>≤ 80%</code>; MTBF ≥ 500k hrs @ 25°C per Telcordia SR-332, validated via RDT and 5-step WCEPTA (EVA &amp; Monte Carlo).</span>
+            </p>
+          </div>
+          <div class="info-card">
+            <div class="info-card-header"><span>14-16. <span class="lang-zh">全球安規、EMC 與 HASA 產線篩選</span><span class="lang-en">Global Safety, EMC &amp; HASA</span></span><span class="tag tag-amber">Safety &amp; QA</span></div>
+            <p style="font-size:13px; margin:0;">
+              <span class="lang-zh">符合 <strong>IEC/UL/EN 62368-1</strong>（含 5000m 高海拔絕緣間隙）、<strong>CISPR 32 / EN 55032 Class A</strong>（保留 6dB 裕度）、EN 55035、Telcordia GR-1089（-48V）；量產執行 100% 動態 Burn-in 與 HASA 應力篩選。</span>
+              <span class="lang-en">Compliant with <strong>IEC/UL/EN 62368-1</strong> (5000m altitude clearances), <strong>CISPR 32 / EN 55032 Class A</strong> (6dB margin), EN 55035, GR-1089 (-48V); 100% dynamic burn-in &amp; HASA production screening.</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SUPPLEMENTAL MATERIALS A ~ GG -->
+      <!-- ===================================================================== -->
+      <section class="spec-section" id="sec-supp">
+        <div class="sec-header">
+          <div class="sec-title-wrap">
+            <span class="sec-badge">SUPPLEMENTAL A ~ GG</span>
+            <h2>
+              <span class="lang-zh">附錄：M-CRPS 機構圖面、連接器與測試治具工程索引 (33 份)</span>
+              <span class="lang-en">Appendix: Mechanical, Connector &amp; Test Fixture Drawings Index (33)</span>
+            </h2>
+          </div>
+          <span class="tag tag-purple">33 Engineering Drawings (v1.06 Updated)</span>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" class="filter-input" id="suppSearchInput" placeholder="搜尋附錄代號 (如 A, D, EE, GG) / Search Supplemental A~GG...">
+        </div>
+
+        <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:100px;">Code</th>
+                <th style="width:155px;"><span class="lang-zh">圖面分類</span><span class="lang-en">Category</span></th>
+                <th><span class="lang-zh">工程圖面標題與技術規格說明 (v1.06.00 RC1)</span><span class="lang-en">Drawing Title &amp; Engineering Notes (v1.06.00 RC1)</span></th>
+              </tr>
+            </thead>
+            <tbody id="suppTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  // =========================================================================
+  // 1. BILINGUAL (ZH / EN) & THEME TOGGLE WITH LOCALSTORAGE PERSISTENCE
+  // =========================================================================
+  const htmlEl = document.documentElement;
+  let currentLang = localStorage.getItem('mcrps_lang') || 'zh';
+  let currentTheme = localStorage.getItem('mcrps_theme') || 'dark';
+
+  function applyLang(lang) {
+    currentLang = lang;
+    htmlEl.setAttribute('data-lang', lang);
+    htmlEl.setAttribute('lang', lang === 'zh' ? 'zh-Hant' : 'en');
+    localStorage.setItem('mcrps_lang', lang);
+    document.getElementById('langToggleBtn').innerHTML = lang === 'zh' ? '🌐 繁中 / EN' : '🌐 EN / 繁中';
+    // Re-render dynamic SVG diagrams & calculators in active language
+    renderPinoutSvg();
+    renderInrushSvg(activeInrushTab);
+    renderPsonSvg(activePsonView);
+    updateParallelCalc();
+    evaluateA0(lastRDownK);
+    renderPmbusTable();
+    renderSuppTable();
+  }
+
+  function applyTheme(theme) {
+    currentTheme = theme;
+    if (theme === 'light') {
+      htmlEl.classList.remove('dark');
+      htmlEl.classList.add('light');
+    } else {
+      htmlEl.classList.remove('light');
+      htmlEl.classList.add('dark');
+    }
+    localStorage.setItem('mcrps_theme', theme);
+  }
+
+  applyTheme(currentTheme);
+
+  document.getElementById('langToggleBtn').addEventListener('click', () => {
+    applyLang(currentLang === 'zh' ? 'en' : 'zh');
+  });
+
+  document.getElementById('themeToggleBtn').addEventListener('click', () => {
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+  });
+
+  // =========================================================================
+  // 2. SIDEBAR COLLAPSE & SCROLL-SPY
+  // =========================================================================
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+    if (window.innerWidth <= 960) {
+      sidebar.classList.toggle('mobile-open');
+    } else {
+      sidebar.classList.toggle('collapsed');
+      mainContent.classList.toggle('expanded');
+    }
+  });
+
+  const navItems = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('section.spec-section');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(sec => {
+      if (window.scrollY >= sec.offsetTop - 115) current = sec.getAttribute('id');
+    });
+    navItems.forEach(item => {
+      item.classList.remove('active');
+      if (item.getAttribute('href') === '#' + current) item.classList.add('active');
+    });
+  });
+
+  // =========================================================================
+  // 3. GLOBAL INSTANT SEARCH FILTER
+  // =========================================================================
+  const globalSearchInput = document.getElementById('globalSearchInput');
+  const clearSearchBtn = document.getElementById('clearSearchBtn');
+  const searchCountBadge = document.getElementById('searchCountBadge');
+
+  globalSearchInput.addEventListener('input', function() {
+    const q = this.value.trim().toLowerCase();
+    clearSearchBtn.style.display = q ? 'block' : 'none';
+    if (!q) {
+      sections.forEach(s => s.classList.remove('search-hidden'));
+      searchCountBadge.style.display = 'none';
+      return;
+    }
+    let matched = 0;
+    sections.forEach(sec => {
+      if (sec.innerText.toLowerCase().includes(q)) {
+        sec.classList.remove('search-hidden');
+        matched++;
+      } else {
+        sec.classList.add('search-hidden');
+      }
+    });
+    searchCountBadge.textContent = currentLang === 'zh' ? `符合 ${matched} 章節` : `${matched} Sections`;
+    searchCountBadge.style.display = 'inline-flex';
+  });
+
+  clearSearchBtn.addEventListener('click', () => {
+    globalSearchInput.value = '';
+    globalSearchInput.dispatchEvent(new Event('input'));
+  });
+
+  // =========================================================================
+  // 4. INTERACTIVE 56-PIN & 60MM CARD-EDGE PINOUT EXPLORER (SECTION 2.2)
+  // =========================================================================
+  let currentWidth = '73.5';
+  let currentVolt = '12V';
+
+  const pinData735 = {
+    'GND': {
+      zh: ['A1~A9 / B1~B9: Main Return (GND) [First-Mate 長腳]', '主功率返回地線（雙排共 18 支長腳金手指），熱插拔插入時最先接觸建立安全共地電位。'],
+      en: ['A1~A9 / B1~B9: Main Return (GND) [First-Mate Long]', 'Main power return (18 long pins across Top/Bottom); mates first during hot-swap to establish ground reference.']
+    },
+    'KEY': {
+      zh: ['防呆缺口 (Mechanical Keying Notch)', '12V 版本缺口位於 Pin 10~12；48V/54V 版本偏移至 Pin 12~14，實體防止高低壓模組誤插燒毀。'],
+      en: ['Mechanical Keying Notch', 'Located at Pin 10~12 for 12V models and shifted to Pin 12~14 for 48V/54V models to physically prevent cross-mating.']
+    },
+    'PWR': {
+      zh: ['A13~A18 / B13~B18: Main Output V1 (+12.2V / +48V~54V)', '主直流功率輸出金手指（標準長度），低接觸阻抗鍍金設計，承載高功率連續與 PL1~PL4 峰值電流。'],
+      en: ['A13~A18 / B13~B18: Main Output V1 (+12.2V / +48V~54V)', 'Main DC power output gold fingers (Standard length), low contact resistance supporting PL1~PL4 peak currents.']
+    },
+    'A19': {
+      zh: ['A19: PSON# (Multi-State Control Input)', '多態開關機控制：0~0.75V 開啟 12V；1.15V (S1) 開啟 48V/54V；1.60V (S3 ≥10ms) 觸發 Full Power Cycle。'],
+      en: ['A19: PSON# (Multi-State Control Input)', 'Multi-State control: 0~0.75V turns ON 12V; 1.15V (S1) turns ON 48V/54V; 1.60V (S3 ≥10ms) triggers Full Power Cycle.']
+    },
+    'B19': {
+      zh: ['B19: A1 / DSSI (Single-Wire Bidirectional Bus)', '單線雙向序列介面（DSSI）或第二位址腳，Host 端上拉 100kΩ 至 3.3VSB（雜散電容 ≤ 50pF）。'],
+      en: ['B19: A1 / DSSI (Single-Wire Bidirectional Bus)', 'Single-wire bidirectional DSSI bus or A1 address pin; Host pull-up 100kΩ to 3.3VSB (C_load ≤ 50pF).']
+    },
+    'A20': {
+      zh: ['A20: SMBAlert# (Open-Drain Fast Alert)', '硬體快速預警中斷（OCWPL4 ≤ 1.9ms 反應），Host 端須上拉 4.7kΩ~10kΩ 至 3.3VSB。'],
+      en: ['A20: SMBAlert# (Open-Drain Fast Alert)', 'Hardware fast alert interrupt (OCWPL4 ≤ 1.9ms latency), Host pull-up 4.7kΩ~10kΩ to 3.3VSB.']
+    },
+    'B20': {
+      zh: ['B20: Ishare (Active Current Share Bus)', '主動均流匯流排：8.0V = 100% 負載，16.0V = 200% 負載，並聯均流誤差 ≤ ±5%。'],
+      en: ['B20: Ishare (Active Current Share Bus)', 'Active current-share bus: 8.0V = 100% load, 16.0V = 200% load, parallel sharing error ≤ ±5%.']
+    },
+    'A21': {
+      zh: ['A21 / A22: SDA & SCL (SMBus / PMBus)', 'PMBus v1.3.1/1.4 與 IPMI FRU 通訊匯流排，支援 100kHz / 400kHz / 1MHz 與 PEC 校驗。'],
+      en: ['A21 / A22: SDA & SCL (SMBus / PMBus)', 'PMBus v1.3.1/1.4 & IPMI FRU bus supporting 100kHz / 400kHz / 1MHz and PEC packet checking.']
+    },
+    'B21': {
+      zh: ['B21 / B22: +12VSB & VSB_RTN', '12.075V 待機電源輸出（2.5A~3.5A，150mV/A Droop，Hiccup 短路保護），AC 投入後 ≤3000ms 建立。'],
+      en: ['B21 / B22: +12VSB & VSB_RTN', '12.075V standby output (2.5A~3.5A, 150mV/A droop, hiccup SCP), establishes within ≤3000ms of VIN.']
+    },
+    'A23': {
+      zh: ['A23: PS_KILL [Last-Mate 短腳]', '熱插拔保護短腳（Last-Mate First-Break），拔出瞬間最先斷開，在功率腳分離前切斷主輸出。'],
+      en: ['A23: PS_KILL [Last-Mate Short Pin]', 'Hot-swap short pin (Last-Mate First-Break); disconnects first upon extraction to shut down V1 before power pins break.']
+    },
+    'B23': {
+      zh: ['B23: Imon (Analog Current Monitor)', '高速類比電流監控（8V @ 100% 或 10µA/A），-3dB 頻寬 40kHz (τ=4µs)，延遲 < 100ns。'],
+      en: ['B23: Imon (Analog Current Monitor)', 'High-speed analog current monitor (8V @ 100% or 10µA/A), 40kHz BW (τ=4µs), latency < 100ns.']
+    },
+    'A24': {
+      zh: ['A24: A0 (6-Slot SMBus Address)', '單腳 6 位址設定腳，Host 47kΩ 上拉至 3.3VSB，依據對地分壓決定 0xB0~0xBA 位址。'],
+      en: ['A24: A0 (6-Slot SMBus Address)', 'Single-pin 6-address selector; Host 47kΩ pull-up to 3.3VSB sets 0xB0~0xBA based on divider voltage.']
+    },
+    'B24': {
+      zh: ['B24 / B25: RS+ & RS- (Remote Sense)', '主輸出遠端壓降補償感測（總補償能力高達 200mV，單線 100mV）。'],
+      en: ['B24 / B25: RS+ & RS- (Remote Sense)', 'Main output remote voltage drop compensation sense inputs (up to 200mV total, 100mV per line).']
+    },
+    'A25': {
+      zh: ['A25: PWOK (Power OK Output)', '開汲極電源就緒信號，Vout 穩定後延遲 380~420ms 釋放為 High，掉電前提前 ≥1ms 轉 Low。'],
+      en: ['A25: PWOK (Power OK Output)', 'Open-Drain Power Good signal; asserts High 380~420ms after Vout regulation, de-asserts ≥1ms before dropout.']
+    },
+    'A26': {
+      zh: ['A26 / B26: CR_BUS & VINOK', 'A26 為冷冗餘仲裁匯流排（3.3V Open-Drain）；B26 為輸入電源正常指示（Open-Drain）。'],
+      en: ['A26 / B26: CR_BUS & VINOK', 'A26 is Cold Redundancy arbitration bus (3.3V Open-Drain); B26 is Input Voltage OK (Open-Drain).']
+    },
+    'A27': {
+      zh: ['A27 / B27: SPARE / BBU_SYNC', 'v1.06 支援 BBU 備援電池同步與機架電源均流同步擴充腳位。'],
+      en: ['A27 / B27: SPARE / BBU_SYNC', 'v1.06 BBU battery backup synchronization and shelf power expansion sync pins.']
+    },
+    'A28': {
+      zh: ['A28 / B28: PS_PRESENT# [Last-Mate 短腳] & GND_SENSE', 'A28 內部接地作為模組在位偵測（Short Pin）；B28 為參考地感測。'],
+      en: ['A28 / B28: PS_PRESENT# [Last-Mate Short Pin] & GND_SENSE', 'A28 internally grounded for module presence detection (Short Pin); B28 ground sense reference.']
+    }
+  };
+
+  function renderPinoutSvg() {
+    const svg = document.getElementById('pinoutSvg');
+    const isZh = currentLang === 'zh';
+    let html = '';
+
+    if (currentWidth === '73.5') {
+      html += `<text x="15" y="20" fill="var(--text-primary)" font-size="12" font-weight="bold">${isZh ? '73.5 / 68mm 完整 56-Pin 卡緣 (上排 A1~A28 / 下排 B1~B28 • 含長短腳物理長度)' : '73.5 / 68mm Full 56-Pin Card Edge (Top A1~A28 / Bottom B1~B28 • Mate Length Stagger)'}</text>`;
+      html += `<rect x="12" y="30" width="836" height="222" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>`;
+
+      const notchStart = currentVolt === '12V' ? 10 : 12;
+      const notchEnd = currentVolt === '12V' ? 12 : 14;
+
+      for (let i = 1; i <= 28; i++) {
+        const x = 22 + (i - 1) * 29.2;
+        const isNotch = (i >= notchStart && i <= notchEnd);
+        const isLong = (i <= 9 && !isNotch);
+        const isShort = (i === 23 || i === 28);
+        const pinH = isLong ? 74 : (isShort ? 56 : 66);
+
+        let fillA = '#334155', fillB = '#334155', keyA = 'GND', keyB = 'GND';
+        if (isNotch) {
+          fillA = '#0b0f17'; fillB = '#0b0f17'; keyA = 'KEY'; keyB = 'KEY';
+        } else if (i >= 10 && i <= 18) {
+          fillA = '#ef4444'; fillB = '#ef4444'; keyA = 'PWR'; keyB = 'PWR';
+        } else if (i >= 19) {
+          if (i === 19) { fillA = '#3b82f6'; keyA = 'A19'; fillB = '#10b981'; keyB = 'B19'; }
+          else if (i === 20) { fillA = '#3b82f6'; keyA = 'A20'; fillB = '#10b981'; keyB = 'B20'; }
+          else if (i === 21 || i === 22) { fillA = '#10b981'; keyA = 'A21'; fillB = i === 21 ? '#f59e0b' : '#334155'; keyB = 'B21'; }
+          else if (i === 23) { fillA = '#8b5cf6'; keyA = 'A23'; fillB = '#10b981'; keyB = 'B23'; }
+          else if (i === 24) { fillA = '#10b981'; keyA = 'A24'; fillB = '#3b82f6'; keyB = 'B24'; }
+          else if (i === 25) { fillA = '#3b82f6'; keyA = 'A25'; fillB = '#3b82f6'; keyB = 'B24'; }
+          else if (i === 26) { fillA = '#10b981'; keyA = 'A26'; fillB = '#3b82f6'; keyB = 'B26'; }
+          else if (i === 27) { fillA = '#3b82f6'; keyA = 'A27'; fillB = '#3b82f6'; keyB = 'B27'; }
+          else if (i === 28) { fillA = '#8b5cf6'; keyA = 'A28'; fillB = '#334155'; keyB = 'B28'; }
+        }
+
+        html += `<g class="pin-cell" data-key="${keyA}">
+          <rect x="${x}" y="44" width="23" height="${pinH}" rx="3" fill="${fillA}" ${isNotch ? 'stroke="#f43f5e" stroke-dasharray="3 2"' : ''}/>
+          <text x="${x+11.5}" y="82" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">${isNotch ? 'KEY' : 'A'+i}</text>
+        </g>`;
+
+        const yB = 224 - pinH;
+        html += `<g class="pin-cell" data-key="${keyB}">
+          <rect x="${x}" y="${yB}" width="23" height="${pinH}" rx="3" fill="${fillB}" ${isNotch ? 'stroke="#f43f5e" stroke-dasharray="3 2"' : ''}/>
+          <text x="${x+11.5}" y="${yB + pinH/2 + 3}" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">${isNotch ? 'KEY' : 'B'+i}</text>
+        </g>`;
+      }
+      html += `<line x1="20" y1="134" x2="840" y2="134" stroke="var(--border-color)" stroke-dasharray="4 4"/>`;
+      html += `<text x="430" y="243" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">${isZh ? `防呆缺口 (${currentVolt}): Pin ${notchStart}~${notchEnd} • GND(1~9) 為 First-Mate 長腳 • A23(PS_KILL) & A28(PRESENT#) 為 Last-Mate 短腳` : `Keying Notch (${currentVolt}): Pin ${notchStart}~${notchEnd} • GND(1~9) First-Mate Long • A23(PS_KILL) & A28(PRESENT#) Last-Mate Short`}</text>`;
+    } else {
+      html += `<text x="15" y="20" fill="var(--text-primary)" font-size="12" font-weight="bold">${isZh ? '60.0mm 高密度卡緣 (大電流刀片 P1~P6 + 信號接腳 S1~S14)' : '60.0mm High-Density Card Edge (Power Blades P1~P6 + Signal Pins S1~S14)'}</text>`;
+      html += `<rect x="12" y="30" width="836" height="222" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>`;
+
+      for (let p = 1; p <= 6; p++) {
+        const px = 32 + (p - 1) * 70;
+        const isGnd = p <= 3;
+        html += `<g class="pin-cell" data-key="${isGnd ? 'GND' : 'PWR'}">
+          <rect x="${px}" y="52" width="58" height="152" rx="5" fill="${isGnd ? '#334155' : '#ef4444'}"/>
+          <text x="${px+29}" y="122" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">P${p}</text>
+          <text x="${px+29}" y="142" fill="#e2e8f0" font-size="10" text-anchor="middle">${isGnd ? 'GND (Long)' : currentVolt}</text>
+        </g>`;
+      }
+
+      const keyOffset = currentVolt === '12V' ? 462 : 480;
+      html += `<g class="pin-cell" data-key="KEY">
+        <rect x="${keyOffset}" y="52" width="28" height="152" rx="4" fill="#0b0f17" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="${keyOffset+14}" y="132" fill="#fb7185" font-size="10" font-weight="bold" text-anchor="middle" transform="rotate(-90 ${keyOffset+14} 132)">KEY (${currentVolt})</text>
+      </g>`;
+
+      const sTop = [
+        ['S1:PSON#', 'A19', '#3b82f6'], ['S2:Alert', 'A20', '#3b82f6'], ['S3:SDA', 'A21', '#10b981'],
+        ['S4:SCL', 'A21', '#10b981'], ['S5:KILL', 'A23', '#8b5cf6'], ['S6:A0', 'A24', '#10b981'], ['S7:PWOK', 'A25', '#3b82f6']
+      ];
+      const sBot = [
+        ['S8:A1', 'B19', '#10b981'], ['S9:Ishr', 'B20', '#10b981'], ['S10:12VSB', 'B21', '#f59e0b'],
+        ['S11:GND', 'B21', '#334155'], ['S12:Imon', 'B23', '#10b981'], ['S13:RS+', 'B24', '#3b82f6'], ['S14:RS-', 'B24', '#3b82f6']
+      ];
+      for (let s = 0; s < 7; s++) {
+        const sx = 528 + s * 42;
+        html += `<g class="pin-cell" data-key="${sTop[s][1]}">
+          <rect x="${sx}" y="52" width="36" height="68" rx="4" fill="${sTop[s][2]}"/>
+          <text x="${sx+18}" y="86" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">${sTop[s][0].split(':')[0]}</text>
+          <text x="${sx+18}" y="102" fill="#f1f5f9" font-size="8" text-anchor="middle">${sTop[s][0].split(':')[1]}</text>
+        </g>`;
+        html += `<g class="pin-cell" data-key="${sBot[s][1]}">
+          <rect x="${sx}" y="136" width="36" height="68" rx="4" fill="${sBot[s][2]}"/>
+          <text x="${sx+18}" y="170" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle">${sBot[s][0].split(':')[0]}</text>
+          <text x="${sx+18}" y="186" fill="#f1f5f9" font-size="8" text-anchor="middle">${sBot[s][0].split(':')[1]}</text>
+        </g>`;
+      }
+      html += `<text x="430" y="238" fill="var(--text-secondary)" font-size="11" text-anchor="middle">${isZh ? '點擊任意 P1~P6 刀片或 S1~S14 信號接腳檢視完整電氣與插拔順序定義' : 'Click any P1~P6 blade or S1~S14 signal pin to inspect electrical & mate specs'}</text>`;
+    }
+    svg.innerHTML = html;
+
+    svg.querySelectorAll('.pin-cell').forEach(cell => {
+      const k = cell.getAttribute('data-key');
+      const info = pinData735[k];
+      if (info) {
+        const pair = info[currentLang];
+        const updateDetail = () => {
+          document.getElementById('pinDetailTitle').textContent = pair[0];
+          document.getElementById('pinDetailBody').innerHTML = `<p style="margin:0; font-size:13px;">${pair[1]}</p><div style="margin-top:10px; font-size:11.5px; color:var(--accent-cyan);"><strong>${currentWidth}mm</strong> • <strong>${currentVolt}</strong></div>`;
+        };
+        cell.addEventListener('mouseenter', updateDetail);
+        cell.addEventListener('click', updateDetail);
+      }
+    });
+  }
+
+  document.querySelectorAll('#pinWidthGroup .btn-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#pinWidthGroup .btn-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      currentWidth = this.getAttribute('data-width');
+      renderPinoutSvg();
+    });
+  });
+
+  document.querySelectorAll('#pinVoltGroup .btn-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#pinVoltGroup .btn-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      currentVolt = this.getAttribute('data-volt');
+      renderPinoutSvg();
+    });
+  });
+
+  // =========================================================================
+  // 5. SECTION 9.1 MULTI-STATE PSON# VOLTAGE LADDER, WAVEFORM & STATE MACHINE
+  // =========================================================================
+  let activePsonView = 'all';
+
+  function renderPsonSvg(view) {
+    activePsonView = view;
+    const svg = document.getElementById('psonMasterSvg');
+    const isZh = currentLang === 'zh';
+
+    const defs = `
+      <defs>
+        <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#3b82f6"/>
+        </marker>
+        <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#10b981"/>
+        </marker>
+        <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f43f5e"/>
+        </marker>
+      </defs>
+    `;
+
+    if (view === 'fsm') {
+      svg.setAttribute('viewBox', '0 0 880 340');
+      svg.innerHTML = defs + `
+        <rect x="10" y="10" width="860" height="320" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="440" y="34" fill="var(--text-primary)" font-size="14" font-weight="bold" text-anchor="middle">${isZh ? 'Multi-State PSON# 完整狀態轉移機 (State Transition Diagram)' : 'Multi-State PSON# Complete State Transition Diagram (FSM)'}</text>
+
+        <!-- State: Standby OFF (Open 1.80V / High >2.05V) -->
+        <rect x="330" y="55" width="220" height="58" rx="10" fill="var(--bg-card)" stroke="#06b6d4" stroke-width="2.2"/>
+        <text x="440" y="78" fill="#22d3ee" font-size="12.5" font-weight="bold" text-anchor="middle">STANDBY OFF (Default)</text>
+        <text x="440" y="96" fill="var(--text-secondary)" font-size="10.5" text-anchor="middle">V_PSON# = 1.80V (Open) or &gt;2.05V • 12VSB ON</text>
+
+        <!-- State 0: 12V Active ON -->
+        <rect x="45" y="175" width="215" height="62" rx="10" fill="var(--bg-card)" stroke="#3b82f6" stroke-width="2.2"/>
+        <text x="152" y="198" fill="#60a5fa" font-size="12.5" font-weight="bold" text-anchor="middle">STATE 0: 12V ACTIVE ON</text>
+        <text x="152" y="216" fill="var(--text-secondary)" font-size="10.5" text-anchor="middle">0.00V~0.75V (5~6ms) → +12.2V ON</text>
+
+        <!-- State S1: 48V/54V Active ON -->
+        <rect x="332" y="175" width="216" height="62" rx="10" fill="var(--bg-card)" stroke="#10b981" stroke-width="2.2"/>
+        <text x="440" y="198" fill="#34d399" font-size="12.5" font-weight="bold" text-anchor="middle">STATE S1: 48V/54V ON</text>
+        <text x="440" y="216" fill="var(--text-secondary)" font-size="10.5" text-anchor="middle">1.15V ±0.05V (5~6ms) → 48V/54V ON</text>
+
+        <!-- State S2: Reserved / Sleep -->
+        <rect x="620" y="175" width="215" height="62" rx="10" fill="var(--bg-card)" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="727" y="198" fill="#fbbf24" font-size="12.5" font-weight="bold" text-anchor="middle">STATE S2: SLEEP / BBU</text>
+        <text x="727" y="216" fill="var(--text-secondary)" font-size="10.5" text-anchor="middle">1.40V ±0.05V (5~6ms) → V1 OFF</text>
+
+        <!-- State S3: Full Power Cycle -->
+        <rect x="275" y="268" width="330" height="50" rx="10" fill="rgba(244,63,94,0.16)" stroke="#f43f5e" stroke-width="2.2"/>
+        <text x="440" y="290" fill="#fb7185" font-size="12.5" font-weight="bold" text-anchor="middle">STATE S3: FULL POWER CYCLE (FPC)</text>
+        <text x="440" y="306" fill="var(--text-secondary)" font-size="10.5" text-anchor="middle">1.60V ±0.05V held ≥ 10ms → V1 &amp; 12VSB OFF → Cold Reboot</text>
+
+        <!-- Arrows -->
+        <path d="M 330 88 L 152 88 L 152 171" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrowBlue)"/>
+        <text x="235" y="80" fill="#60a5fa" font-size="10" font-weight="bold" text-anchor="middle">V_PSON# &lt; 0.75V (5ms)</text>
+
+        <line x1="440" y1="113" x2="440" y2="171" stroke="#10b981" stroke-width="2" marker-end="url(#arrowGreen)"/>
+        <text x="498" y="146" fill="#34d399" font-size="10" font-weight="bold">S1 = 1.15V (5ms)</text>
+
+        <path d="M 550 88 L 727 88 L 727 171" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrowAmber)"/>
+        <text x="645" y="80" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">S2 = 1.40V (5ms)</text>
+
+        <!-- To S3 -->
+        <path d="M 152 237 L 152 293 L 271 293" fill="none" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowRose)"/>
+        <path d="M 727 237 L 727 293 L 609 293" fill="none" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowRose)"/>
+        <text x="210" y="284" fill="#fb7185" font-size="9.5" font-weight="bold" text-anchor="middle">S3 (1.60V ≥10ms)</text>
+        <text x="670" y="284" fill="#fb7185" font-size="9.5" font-weight="bold" text-anchor="middle">S3 (1.60V ≥10ms)</text>
+      `;
+      return;
+    }
+
+    if (view === 'wave') {
+      svg.setAttribute('viewBox', '0 0 880 320');
+      svg.innerHTML = defs + `
+        <rect x="10" y="10" width="860" height="300" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="440" y="34" fill="var(--text-primary)" font-size="14" font-weight="bold" text-anchor="middle">${isZh ? 'Multi-State PSON# 多階電壓切換與 Full Power Cycle (S3) 完整時序波形' : 'Multi-State PSON# Voltage Transitions & Full Power Cycle (S3) Timing Waveform'}</text>
+
+        <!-- Voltage reference lines -->
+        <line x1="95" y1="60" x2="845" y2="60" stroke="rgba(148,163,184,0.25)" stroke-dasharray="3 3"/>
+        <text x="88" y="64" fill="var(--text-muted)" font-size="9.5" text-anchor="end">3.30V (High)</text>
+
+        <line x1="95" y1="86" x2="845" y2="86" stroke="rgba(6,182,212,0.3)" stroke-dasharray="3 3"/>
+        <text x="88" y="90" fill="#22d3ee" font-size="9.5" text-anchor="end">1.80V (Open)</text>
+
+        <line x1="95" y1="104" x2="845" y2="104" stroke="rgba(244,63,94,0.35)" stroke-dasharray="3 3"/>
+        <text x="88" y="108" fill="#fb7185" font-size="9.5" text-anchor="end">1.60V (S3)</text>
+
+        <line x1="95" y1="128" x2="845" y2="128" stroke="rgba(16,185,129,0.35)" stroke-dasharray="3 3"/>
+        <text x="88" y="132" fill="#34d399" font-size="9.5" text-anchor="end">1.15V (S1)</text>
+
+        <line x1="95" y1="154" x2="845" y2="154" stroke="rgba(59,130,246,0.35)" stroke-dasharray="3 3"/>
+        <text x="88" y="158" fill="#60a5fa" font-size="9.5" text-anchor="end">0.00V (Low)</text>
+
+        <!-- PSON# Analog Waveform -->
+        <polyline points="95,86 155,86 160,128 295,128 300,60 365,60 370,128 505,128 510,104 585,104 590,60 685,60 690,128 840,128" fill="none" stroke="#a78bfa" stroke-width="2.6"/>
+        <text x="228" y="121" fill="#34d399" font-size="9.5" font-weight="bold" text-anchor="middle">S1=1.15V (54V ON)</text>
+        <text x="547" y="97" fill="#fb7185" font-size="9.5" font-weight="bold" text-anchor="middle">S3=1.60V (≥10ms)</text>
+
+        <!-- Vout Main (54V) -->
+        <text x="88" y="206" fill="var(--text-primary)" font-size="11" font-weight="bold" text-anchor="end">Vout (54V)</text>
+        <polyline points="95,214 175,214 205,184 310,184 322,214 385,214 415,184 525,184 538,214 705,214 735,184 840,184" fill="none" stroke="#ef4444" stroke-width="2.4"/>
+
+        <!-- 12VSB -->
+        <text x="88" y="264" fill="var(--text-primary)" font-size="11" font-weight="bold" text-anchor="end">+12VSB</text>
+        <polyline points="95,244 535,244 550,274 635,274 655,244 840,244" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+        <text x="592" y="290" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="middle">${isZh ? 'S3 觸發連同 12VSB 斷電放電並重新冷啟動' : 'S3 cuts 12VSB & discharges caps for full cold reboot'}</text>
+      `;
+      return;
+    }
+
+    // Default 'all' view: Left Voltage Ladder + Top-Right FSM + Bottom-Right S3 Waveform
+    svg.setAttribute('viewBox', '0 0 880 430');
+    svg.innerHTML = defs + `
+      <!-- LEFT PANEL: VOLTAGE LADDER (0V ~ 3.46V) -->
+      <g transform="translate(12, 12)">
+        <rect x="0" y="0" width="435" height="406" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="217" y="24" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? '1. Multi-State PSON# 電壓位準階梯 (0V ~ 3.46V)' : '1. Multi-State PSON# Voltage Ladder (0V ~ 3.46V)'}</text>
+
+        <!-- High: 2.05~3.46V -->
+        <rect x="16" y="40" width="128" height="46" rx="6" fill="rgba(148,163,184,0.2)" stroke="#94a3b8" stroke-width="1.5"/>
+        <text x="80" y="60" fill="var(--text-primary)" font-size="11" font-weight="bold" text-anchor="middle">2.05V ~ 3.46V</text>
+        <text x="80" y="76" fill="var(--text-secondary)" font-size="9.5" text-anchor="middle">Logic High (V_IH)</text>
+        <text x="155" y="59" fill="var(--text-primary)" font-size="11" font-weight="bold">${isZh ? 'PSU 主輸出關閉 (OFF)' : 'Main V1 Output OFF'}</text>
+        <text x="155" y="75" fill="var(--text-secondary)" font-size="10">${isZh ? '12V 與 48V/54V 皆關閉，僅 12VSB 維持' : 'Both 12V & 48V/54V OFF; 12VSB active'}</text>
+
+        <!-- Open: 1.80V -->
+        <rect x="16" y="96" width="128" height="46" rx="6" fill="rgba(6,182,212,0.18)" stroke="#06b6d4" stroke-width="1.5"/>
+        <text x="80" y="116" fill="#22d3ee" font-size="11" font-weight="bold" text-anchor="middle">1.73V ~ 1.95V</text>
+        <text x="80" y="132" fill="#22d3ee" font-size="9.5" text-anchor="middle">~1.80V (Open Default)</text>
+        <text x="155" y="115" fill="var(--text-primary)" font-size="11" font-weight="bold">${isZh ? '浮接預設態 (Open Bias = 1.80V)' : 'Open Default State (Biased 1.80V)'}</text>
+        <text x="155" y="131" fill="var(--text-secondary)" font-size="10">${isZh ? 'PSU 內部上拉偏壓至 1.80V，維持待機關閉' : 'PSU internal bias holds 1.80V; stays in Standby OFF'}</text>
+
+        <!-- S3: 1.60V -->
+        <rect x="16" y="152" width="128" height="52" rx="6" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="1.6"/>
+        <text x="80" y="173" fill="#fb7185" font-size="11" font-weight="bold" text-anchor="middle">1.52V ~ 1.68V</text>
+        <text x="80" y="190" fill="#fb7185" font-size="10" font-weight="bold" text-anchor="middle">State S3 (1.60V)</text>
+        <text x="155" y="172" fill="#fb7185" font-size="11" font-weight="bold">${isZh ? 'Full Power Cycle (全機斷電重啟)' : 'Full Power Cycle (Cold Reboot)'}</text>
+        <text x="155" y="188" fill="var(--text-secondary)" font-size="10">${isZh ? '連續維持 ≥ 10ms 觸發 V1 + 12VSB 斷電冷重啟' : 'Held ≥ 10ms cuts V1 + 12VSB for full cold reset'}</text>
+
+        <!-- S2: 1.40V -->
+        <rect x="16" y="214" width="128" height="46" rx="6" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="80" y="234" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">1.30V ~ 1.48V</text>
+        <text x="80" y="250" fill="#fbbf24" font-size="9.5" text-anchor="middle">State S2 (1.40V)</text>
+        <text x="155" y="233" fill="var(--text-primary)" font-size="11" font-weight="bold">${isZh ? '擴充待機 / BBU 同步預留態' : 'Reserved / Sleep / BBU Standby'}</text>
+        <text x="155" y="249" fill="var(--text-secondary)" font-size="10">${isZh ? '主輸出 V1 保持 OFF（Debounce 5~6ms）' : 'Main V1 remains OFF (5~6ms debounce)'}</text>
+
+        <!-- S1: 1.15V -->
+        <rect x="16" y="270" width="128" height="54" rx="6" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="1.6"/>
+        <text x="80" y="291" fill="#34d399" font-size="11" font-weight="bold" text-anchor="middle">1.05V ~ 1.25V</text>
+        <text x="80" y="308" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">State S1 (1.15V)</text>
+        <text x="155" y="290" fill="#34d399" font-size="11" font-weight="bold">${isZh ? '48V / 54V PSU 專屬致能 (ON)' : '48V / 54V PSU Keyed Enable (ON)'}</text>
+        <text x="155" y="306" fill="var(--text-secondary)" font-size="10">${isZh ? '12V PSU 忽略此位準，防止高壓系統誤開機' : '12V PSU ignores S1 to prevent accidental turn-on'}</text>
+
+        <!-- Low: 0~0.75V -->
+        <rect x="16" y="334" width="128" height="54" rx="6" fill="rgba(59,130,246,0.22)" stroke="#3b82f6" stroke-width="1.6"/>
+        <text x="80" y="355" fill="#60a5fa" font-size="11" font-weight="bold" text-anchor="middle">0.00V ~ 0.75V</text>
+        <text x="80" y="372" fill="#60a5fa" font-size="10" font-weight="bold" text-anchor="middle">State 0 (Low)</text>
+        <text x="155" y="354" fill="#60a5fa" font-size="11" font-weight="bold">${isZh ? '12V PSU 致能 (Active Low ON)' : '12V PSU Enable (Active Low ON)'}</text>
+        <text x="155" y="370" fill="var(--text-secondary)" font-size="10">${isZh ? '相容傳統 CRPS；48V/54V PSU 在此區間保持 OFF' : 'Legacy CRPS compatible; 48V/54V stays OFF here'}</text>
+      </g>
+
+      <!-- TOP RIGHT PANEL: STATE MACHINE -->
+      <g transform="translate(460, 12)">
+        <rect x="0" y="0" width="408" height="202" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="204" y="22" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? '2. PSON# 狀態機轉移圖 (State Machine)' : '2. PSON# State Machine Transitions'}</text>
+
+        <!-- Standby Box -->
+        <rect x="124" y="34" width="160" height="36" rx="6" fill="var(--bg-card)" stroke="#06b6d4" stroke-width="1.6"/>
+        <text x="204" y="50" fill="#22d3ee" font-size="10.5" font-weight="bold" text-anchor="middle">STANDBY OFF</text>
+        <text x="204" y="63" fill="var(--text-muted)" font-size="9" text-anchor="middle">Open 1.80V / High &gt;2.05V</text>
+
+        <!-- S0 12V ON -->
+        <rect x="14" y="98" width="114" height="40" rx="6" fill="var(--bg-card)" stroke="#3b82f6" stroke-width="1.6"/>
+        <text x="71" y="115" fill="#60a5fa" font-size="10" font-weight="bold" text-anchor="middle">S0: 12V ON</text>
+        <text x="71" y="129" fill="var(--text-muted)" font-size="8.5" text-anchor="middle">&lt;0.75V (5ms)</text>
+
+        <!-- S1 54V ON -->
+        <rect x="147" y="98" width="114" height="40" rx="6" fill="var(--bg-card)" stroke="#10b981" stroke-width="1.6"/>
+        <text x="204" y="115" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">S1: 54V ON</text>
+        <text x="204" y="129" fill="var(--text-muted)" font-size="8.5" text-anchor="middle">1.15V (5ms)</text>
+
+        <!-- S2 Sleep -->
+        <rect x="280" y="98" width="114" height="40" rx="6" fill="var(--bg-card)" stroke="#f59e0b" stroke-width="1.6"/>
+        <text x="337" y="115" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">S2: SLEEP</text>
+        <text x="337" y="129" fill="var(--text-muted)" font-size="8.5" text-anchor="middle">1.40V (5ms)</text>
+
+        <!-- S3 FPC -->
+        <rect x="84" y="156" width="240" height="34" rx="6" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-width="1.6"/>
+        <text x="204" y="177" fill="#fb7185" font-size="10.5" font-weight="bold" text-anchor="middle">S3: FPC (1.60V ≥10ms → Cold Reset)</text>
+
+        <!-- Transitions -->
+        <path d="M 124 52 L 71 52 L 71 94" fill="none" stroke="#3b82f6" stroke-width="1.6" marker-end="url(#arrowBlue)"/>
+        <line x1="204" y1="70" x2="204" y2="94" stroke="#10b981" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+        <path d="M 284 52 L 337 52 L 337 94" fill="none" stroke="#f59e0b" stroke-width="1.6" marker-end="url(#arrowAmber)"/>
+        <path d="M 71 138 L 71 173 L 80 173" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arrowRose)"/>
+        <path d="M 337 138 L 337 173 L 328 173" fill="none" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arrowRose)"/>
+      </g>
+
+      <!-- BOTTOM RIGHT PANEL: S3 FULL POWER CYCLE WAVEFORM -->
+      <g transform="translate(460, 224)">
+        <rect x="0" y="0" width="408" height="194" rx="10" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="204" y="22" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? '3. S3 Full Power Cycle (FPC) 觸發與重啟波形' : '3. S3 Full Power Cycle (FPC) Trigger & Reboot'}</text>
+
+        <!-- PSON# trace -->
+        <text x="58" y="64" fill="var(--text-secondary)" font-size="10.5" font-weight="bold" text-anchor="end">PSON#</text>
+        <line x1="66" y1="54" x2="390" y2="54" stroke="rgba(244,63,94,0.3)" stroke-dasharray="3 3"/>
+        <polyline points="66,78 115,78 119,54 185,54 189,40 275,40 279,78 390,78" fill="none" stroke="#f43f5e" stroke-width="2.2"/>
+        <text x="152" y="48" fill="#fb7185" font-size="9" font-weight="bold" text-anchor="middle">1.60V (≥10ms)</text>
+        <text x="232" y="35" fill="var(--text-muted)" font-size="8.5" text-anchor="middle">Open 1.8V</text>
+
+        <!-- Vout trace -->
+        <text x="58" y="114" fill="var(--text-secondary)" font-size="10.5" font-weight="bold" text-anchor="end">Vout</text>
+        <polyline points="66,102 185,102 198,124 305,124 325,102 390,102" fill="none" stroke="#3b82f6" stroke-width="2.2"/>
+
+        <!-- 12VSB trace -->
+        <text x="58" y="160" fill="var(--text-secondary)" font-size="10.5" font-weight="bold" text-anchor="end">12VSB</text>
+        <polyline points="66,148 189,148 202,170 270,170 288,148 390,148" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+        <text x="236" y="184" fill="#fbbf24" font-size="9.5" text-anchor="middle">${isZh ? '連同 12VSB 斷電重置 BMC 與主機板' : 'Cuts 12VSB to cold-reset BMC & Host'}</text>
+      </g>
+    `;
+  }
+
+  document.querySelectorAll('#psonViewGroup .btn-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#psonViewGroup .btn-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      renderPsonSvg(this.getAttribute('data-view'));
+    });
+  });
+
+  // =========================================================================
+  // 6. INRUSH / RE-RUSH / BROWN-OUT WAVEFORMS (SECTION 5.2)
+  // =========================================================================
+  let activeInrushTab = 'cold';
+  function renderInrushSvg(tab) {
+    activeInrushTab = tab;
+    const svg = document.getElementById('inrushSvg');
+    const isZh = currentLang === 'zh';
+    if (tab === 'cold') {
+      svg.innerHTML = `
+        <rect x="16" y="12" width="788" height="198" rx="8" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="410" y="34" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? 'Cold Start Inrush 湧浪波形與 500µs EMI 尖峰豁免區間 (≤ 35A Peak)' : 'Cold Start Inrush Current & 500µs EMI Spike Exemption (≤ 35A Peak)'}</text>
+        <line x1="65" y1="168" x2="770" y2="168" stroke="var(--text-muted)"/>
+        <line x1="65" y1="48" x2="65" y2="180" stroke="var(--text-muted)"/>
+        <line x1="65" y1="74" x2="770" y2="74" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <text x="765" y="68" fill="#fb7185" font-size="10.5" font-weight="bold" text-anchor="end">35A Peak Max Limit</text>
+        <rect x="65" y="46" width="38" height="122" fill="rgba(245,158,11,0.18)"/>
+        <text x="84" y="58" fill="#fbbf24" font-size="9" font-weight="bold" text-anchor="middle">500µs</text>
+        <polyline points="65,168 78,48 92,168 115,168 155,82 205,168 245,168 280,108 320,168 370,168 420,132 470,168 760,168" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+        <text x="155" y="96" fill="#60a5fa" font-size="10" font-weight="bold" text-anchor="middle">≤ 35A Peak</text>
+        <text x="442" y="188" fill="#34d399" font-size="10.5" font-weight="bold" text-anchor="middle">${isZh ? '半週期後 2500ms Secondary Inrush 監控視窗 (繼電器閉合亦須 ≤ 35A)' : '2500ms Secondary Inrush Window (Relay bypass surge must also be ≤ 35A)'}</text>
+      `;
+    } else if (tab === 'rerush') {
+      svg.innerHTML = `
+        <rect x="16" y="12" width="788" height="198" rx="8" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="410" y="34" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? '熱機斷電重啟 (Re-rush Current) 階梯倍數限制包絡線 (5× → 3.5× → 2× I_rated)' : 'Hot Re-rush Current Step Envelope (5× → 3.5× → 2× I_rated)'}</text>
+        <line x1="65" y1="170" x2="770" y2="170" stroke="var(--text-muted)"/>
+        <line x1="65" y1="45" x2="65" y2="175" stroke="var(--text-muted)"/>
+        <polygon points="65,170 65,62 280,62 280,100 510,100 510,135 750,135 750,170" fill="rgba(244,63,94,0.12)"/>
+        <polyline points="65,62 280,62 280,100 510,100 510,135 750,135" fill="none" stroke="#f43f5e" stroke-width="2.5"/>
+        <text x="172" y="55" fill="#fb7185" font-size="10.5" font-weight="bold" text-anchor="middle">Stage 1: ≤ 5.0 × I_rated</text>
+        <text x="395" y="93" fill="#fb7185" font-size="10.5" font-weight="bold" text-anchor="middle">Stage 2: ≤ 3.5 × I_rated</text>
+        <text x="630" y="128" fill="#fb7185" font-size="10.5" font-weight="bold" text-anchor="middle">Stage 3: ≤ 2.0 × I_rated</text>
+      `;
+    } else {
+      svg.innerHTML = `
+        <rect x="16" y="12" width="788" height="198" rx="8" fill="var(--bg-input)" stroke="var(--border-color)"/>
+        <text x="410" y="34" fill="var(--text-primary)" font-size="12.5" font-weight="bold" text-anchor="middle">${isZh ? 'Brown-out 階梯電壓驟降容忍度曲線 (維持滿載正常運作不關機)' : 'Brown-out Step Voltage Sag Tolerance Curve (Continuous Operation)'}</text>
+        <line x1="65" y1="170" x2="770" y2="170" stroke="var(--text-muted)"/>
+        <line x1="65" y1="45" x2="65" y2="175" stroke="var(--text-muted)"/>
+        <line x1="65" y1="62" x2="770" y2="62" stroke="#10b981" stroke-dasharray="4 3"/>
+        <text x="765" y="56" fill="#34d399" font-size="10" text-anchor="end">Min Continuous 180 VAC</text>
+        <polyline points="65,62 170,62 175,148 250,148 255,115 410,115 415,85 610,85 615,62 760,62" fill="none" stroke="#f59e0b" stroke-width="2.6"/>
+        <text x="212" y="162" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="middle">140V (20ms)</text>
+        <text x="332" y="130" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="middle">155V (500ms)</text>
+        <text x="512" y="100" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="middle">165V (10s)</text>
+      `;
+    }
+  }
+
+  document.querySelectorAll('#inrushTabGroup .btn-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#inrushTabGroup .btn-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      renderInrushSvg(this.getAttribute('data-tab'));
+    });
+  });
+
+  // =========================================================================
+  // 7. PARALLEL SYSTEM POWER & A0 ADDRESS CALCULATORS
+  // =========================================================================
+  function updateParallelCalc() {
+    const W = parseFloat(document.getElementById('calcPsuWatt').value) || 0;
+    const n = parseInt(document.getElementById('calcPsuCount').value) || 1;
+    const load = parseFloat(document.getElementById('calcSysLoad').value) || 0;
+    const isZh = currentLang === 'zh';
+
+    const pSysMax = n === 1 ? W : (W + 0.95 * (n - 1) * W);
+    const pRedundantN1 = n <= 1 ? 0 : (n === 2 ? W : (W + 0.95 * (n - 2) * W));
+    const loadPctPerPsu = (n > 0 && W > 0) ? (load / (n * W)) * 100 : 0;
+    const vIshare = 8.0 * (loadPctPerPsu / 100);
+    const droopMv = 2.222 * loadPctPerPsu;
+    const isSafeN1 = load <= pRedundantN1;
+
+    document.getElementById('parallelCalcResult').innerHTML = `
+      <div style="font-size:12.5px; line-height:1.65;">
+        <div><strong>${isZh ? 'N+0 系統最大可用功率' : 'N+0 Max System Power'}:</strong> <span class="mono" style="color:var(--accent-emerald); font-weight:700;">${pSysMax.toFixed(0)} W</span> &nbsp;|&nbsp; <strong>${isZh ? 'N+1 冗餘可用上限' : 'N+1 Redundant Limit'}:</strong> <span class="mono" style="color:var(--accent-cyan); font-weight:700;">${pRedundantN1.toFixed(0)} W</span> ${n > 1 ? (isSafeN1 ? `<span class="tag tag-emerald">${isZh ? 'N+1 安全' : 'N+1 OK'}</span>` : `<span class="tag tag-rose">${isZh ? '超過 N+1' : 'Exceeds N+1'}</span>`) : ''}</div>
+        <div><strong>${isZh ? '單顆平均負載率' : 'Avg Load / PSU'}:</strong> <span class="mono">${loadPctPerPsu.toFixed(1)}%</span> &nbsp;|&nbsp; <strong>Ishare:</strong> <span class="mono" style="color:var(--accent-amber);">${vIshare.toFixed(2)} V</span> &nbsp;|&nbsp; <strong>Droop:</strong> <span class="mono">${droopMv.toFixed(1)} mV</span></div>
+      </div>
+    `;
+  }
+  ['calcPsuWatt', 'calcPsuCount', 'calcSysLoad'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateParallelCalc);
+  });
+
+  const a0Presets = [
+    { rDown: 0, addr8: '0xB0', addr7: '0x58', fru8: '0xA0', range: '0.00V ~ 0.25V' },
+    { rDown: 8.2, addr8: '0xB2', addr7: '0x59', fru8: '0xA2', range: '0.35V ~ 0.75V' },
+    { rDown: 22, addr8: '0xB4', addr7: '0x5A', fru8: '0xA4', range: '0.85V ~ 1.30V' },
+    { rDown: 47, addr8: '0xB6', addr7: '0x5B', fru8: '0xA6', range: '1.40V ~ 1.90V' },
+    { rDown: 100, addr8: '0xB8', addr7: '0x5C', fru8: '0xA8', range: '2.00V ~ 2.55V' },
+    { rDown: 999999, addr8: '0xBA', addr7: '0x5D', fru8: '0xAA', range: '2.70V ~ 3.30V' }
+  ];
+  let lastRDownK = 0;
+
+  function evaluateA0(rDownK) {
+    lastRDownK = rDownK;
+    const isZh = currentLang === 'zh';
+    const rUp = 47.0;
+    const vA0 = rDownK >= 999999 ? 3.30 : 3.30 * (rDownK / (rUp + rDownK));
+    let matched = a0Presets[5];
+    if (vA0 <= 0.30) matched = a0Presets[0];
+    else if (vA0 <= 0.80) matched = a0Presets[1];
+    else if (vA0 <= 1.35) matched = a0Presets[2];
+    else if (vA0 <= 1.95) matched = a0Presets[3];
+    else if (vA0 <= 2.65) matched = a0Presets[4];
+
+    document.getElementById('a0ResultCard').innerHTML = `
+      <div style="font-size:12.5px; line-height:1.65;">
+        <div><strong>${isZh ? 'A0 計算分壓電壓' : 'A0 Divider Voltage'}:</strong> <span class="mono" style="color:var(--accent-cyan); font-weight:700;">${vA0.toFixed(3)} V</span> (${matched.range})</div>
+        <div><strong>PMBus 8-bit:</strong> <span class="mono" style="color:var(--accent-emerald); font-weight:700;">${matched.addr8}</span> (7-bit: <code>${matched.addr7}</code>) &nbsp;|&nbsp; <strong>FRU EEPROM:</strong> <code>${matched.fru8}</code></div>
+      </div>
+    `;
+  }
+
+  document.getElementById('a0PresetSelect').addEventListener('change', function() {
+    const r = a0Presets[parseInt(this.value)].rDown;
+    document.getElementById('a0CustomResistor').value = r >= 999999 ? 10000 : r;
+    evaluateA0(r);
+  });
+  document.getElementById('a0CustomResistor').addEventListener('input', function() {
+    evaluateA0(parseFloat(this.value) || 0);
+  });
+
+  // =========================================================================
+  // 8. PMBUS & SUPPLEMENTAL TABLES (BILINGUAL)
+  // =========================================================================
+  const pmbusCommands = [
+    { code: '01h', name: 'OPERATION', cat: 'STD', fmt: 'R/W 1B', zh: '遠端控制 PSU 輸出開啟/關閉（配合 PSON# 邏輯組合）。', en: 'Remote PSU output ON/OFF control combined with PSON# logic.' },
+    { code: '02h', name: 'ON_OFF_CONFIG', cat: 'STD', fmt: 'R/W 1B', zh: '設定開關機控制來源（僅 PSON#、僅 OPERATION 或兩者 AND）。', en: 'Configures ON/OFF source (PSON# only, OPERATION only, or AND).' },
+    { code: '03h', name: 'CLEAR_FAULTS', cat: 'STD', fmt: 'Send 0B', zh: '清除所有可清除的狀態警告與故障旗標。', en: 'Clears all clearable warning and fault status flags.' },
+    { code: '22h', name: 'VOUT_TRIM', cat: 'MFR', fmt: 'R/W 2B', zh: 'v1.06 擴充支援 +48V/+50V/+54V 輸出微調（Linear16 格式）。', en: 'v1.06 extended support for +48V/+50V/+54V output trimming (Linear16).' },
+    { code: '3Bh', name: 'FAN_COMMAND_1', cat: 'STD', fmt: 'R/W 2B', zh: '系統 BMC 覆寫風扇轉速百分比（僅允許高於內部熱控制轉速）。', en: 'BMC fan duty override (clamped above internal thermal demand).' },
+    { code: '5Dh', name: 'IIN_OC_WARN_LIMIT', cat: 'STD', fmt: 'R/W 2B', zh: 'v1.06 修訂：寬範圍輸入具備 High-Line (≥180V) 與 Low-Line (<180V) 雙線段切換限值。', en: 'v1.06 updated: dual-line threshold switching between High-Line (≥180V) & Low-Line (<180V).' },
+    { code: '79h', name: 'STATUS_WORD', cat: 'STD', fmt: 'Read 2B', zh: '兩位元組主狀態摘要暫存器（彙總 VOUT/IOUT/INPUT/TEMP/FANS 狀態）。', en: '2-byte master status summary register aggregating all sub-status bytes.' },
+    { code: '86h / 87h', name: 'READ_EIN / READ_EOUT', cat: 'TELEM', fmt: 'Block 6B', zh: '讀取輸入與輸出累計電能（Accumulator + Rollover + Sample Count）。', en: 'Reads cumulative input & output energy (Accumulator + Rollover + Sample Count).' },
+    { code: '88h ~ 8Eh', name: 'READ_VIN / IIN / VOUT / IOUT / TEMP1~3', cat: 'TELEM', fmt: 'Read 2B', zh: '即時遙測電壓、電流與溫度感測器（精度 ±1%~±2%，溫度 ±2°C）。', en: 'Real-time telemetry for voltage, current & temperature (±1%~±2%, ±2°C).' },
+    { code: '90h / 96h / 97h', name: 'READ_FAN_SPEED_1 / POUT / PIN', cat: 'TELEM', fmt: 'Read 2B', zh: '讀取風扇轉速（RPM）、輸出功率與輸入有功功率（Watts）。', en: 'Reads fan speed (RPM), output power, and input active power (Watts).' },
+    { code: 'DAh', name: 'MFR_SPDM', cat: 'MFR', fmt: 'Block R/W', zh: 'DMTF SPDM 安全協定傳輸通道，執行憑證讀取與密碼學身份認證。', en: 'DMTF SPDM security transport channel for certificate chain & challenge auth.' },
+    { code: 'DCh ~ E0h', name: 'MFR_BLACKBOX_CTRL / READ / CLEAR', cat: 'MFR', fmt: 'Block R/W', zh: '讀取黑盒子非揮發性故障歷史快照（故障前 5 筆 + 當下 1 筆）與清除紀錄。', en: 'Reads non-volatile Blackbox fault snapshots (5 pre-fault + 1 fault) & clears logs.' },
+    { code: 'E1h / E2h', name: 'MFR_LINE_STATUS / MFR_SYSTEM_LED_CNTL', cat: 'MFR', fmt: 'R/W 1B', zh: 'E1h 回報輸入線路類型；E2h 支援 BMC 強制控制雙色 LED Beacon 定位。', en: 'E1h reports detected input line type; E2h allows BMC LED beacon override.' },
+    { code: 'EEh / EFh', name: 'MFR_OCWPL1_SETTING / MFR_FPC_CONTROL', cat: 'MFR', fmt: 'R/W', zh: 'EEh 設定 OCWPL1 門檻與視窗；EFh 透過 PMBus 觸發 Full Power Cycle。', en: 'EEh configures OCWPL1 threshold/window; EFh triggers Full Power Cycle via PMBus.' },
+    { code: 'F0h / F1h', name: 'MFR_STATUS_SIM_ENABLE / DATA', cat: 'SIM', fmt: 'R/W', zh: 'v1.06 Status Simulation：注入虛擬故障位元以驗證 BMC 告警與風扇應變流程。', en: 'v1.06 Status Simulation: injects virtual fault flags to validate BMC alert handling.' }
+  ];
+
+  let activePmbusCat = 'ALL';
+  function renderPmbusTable() {
+    const q = document.getElementById('pmbusSearchInput').value.trim().toLowerCase();
+    const isZh = currentLang === 'zh';
+    const filtered = pmbusCommands.filter(c => {
+      const matchCat = activePmbusCat === 'ALL' || c.cat === activePmbusCat;
+      const matchText = !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.zh.toLowerCase().includes(q) || c.en.toLowerCase().includes(q);
+      return matchCat && matchText;
+    });
+    document.getElementById('pmbusTableBody').innerHTML = filtered.map(c => `
+      <tr>
+        <td><code>${c.code}</code></td>
+        <td><strong>${c.name}</strong></td>
+        <td><span class="tag tag-cyan">${c.cat}</span></td>
+        <td class="mono" style="font-size:12px;">${c.fmt}</td>
+        <td>${isZh ? c.zh : c.en}</td>
+      </tr>
+    `).join('');
+  }
+  document.getElementById('pmbusSearchInput').addEventListener('input', renderPmbusTable);
+  document.querySelectorAll('#pmbusCatGroup .btn-tab').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#pmbusCatGroup .btn-tab').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      activePmbusCat = this.getAttribute('data-cat');
+      renderPmbusTable();
+    });
+  });
+
+  const suppDrawings = [
+    ['Supp A~C', 'Form Factor', '185×73.5×40mm (A), 265×73.5×40mm (B), 185×60×40mm (C) & 68mm/225mm 機殼尺寸與導軌公差圖'],
+    ['Supp D~G', 'Card-Edge', '73.5/68mm 56-Pin (+12V D / +48~54V E) 與 60mm 刀片 (+12V F / +48~54V G) 金手指與防呆缺口圖'],
+    ['Supp H~L', 'Input Conn', 'IEC C14/C16 (H), C20/C22 (I), 277VAC/380VDC (J), +54V Bus Bar (K), -48V 端子 (L)（v1.06 更新）'],
+    ['Supp M~R', 'Chassis & LED', '熱插拔釋放把手 (M), 雙色 LED 導光柱 (N), Flex PCB 雙分叉 (O), Host 插座封裝 (P/Q), 機箱滑軌 (R)'],
+    ['Supp S~U', 'Thermal Sleeve', '185-73.5 (S), 265-73.5 (T), 185-60 (U) 單顆與冗餘雙顆熱流風洞測試套筒治具圖（v1.06 更新）'],
+    ['Supp V~BB', 'Test Fixtures', '聲學麥克風陣列 (V), 漣波轉接板 (W), 2.5A/µs 動態負載治具 (X), Multi-State PSON# 控制盒 (Y), Imon/Ishare (Z), DSSI (AA), 5000m 爬電距離 (BB)'],
+    ['Supp CC~GG', 'QA & Revisions', 'ISTA 2A 包裝 (CC), 銘牌標籤 (DD), -48V 雙饋線冗餘補充圖 (EE), +54V 高電流加寬銅排 (FF), v1.06 變更追蹤矩陣 (GG)']
+  ];
+
+  function renderSuppTable() {
+    const q = document.getElementById('suppSearchInput').value.trim().toLowerCase();
+    const filtered = suppDrawings.filter(r => !q || r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q));
+    document.getElementById('suppTableBody').innerHTML = filtered.map(r => `
+      <tr>
+        <td><code>${r[0]}</code></td>
+        <td><span class="tag tag-purple">${r[1]}</span></td>
+        <td>${r[2]}</td>
+      </tr>
+    `).join('');
+  }
+  document.getElementById('suppSearchInput').addEventListener('input', renderSuppTable);
+
+  // Initial render
+  applyLang(currentLang);
+})();
+</script>
+</body>
+</html>
